@@ -59,8 +59,10 @@ const dt=ms=>{if(!ms)return '—';const d=new Date(ms);return String(d.getDate()
 .usuHCx{background:var(--card,#fff);border-radius:16px;width:100%;max-width:440px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35);overflow:hidden}
 .usuHCab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #e3e8ec}.usuHCab b{display:block;font-size:1.05rem;color:#2e6b2f}.usuHCab small{color:#5c6770}
 .usuHX{background:#d32f2f!important;color:#fff!important;border:0!important;border-radius:10px!important;width:38px;height:38px;min-height:0!important;padding:0!important;font-size:1.1rem!important;font-weight:800;flex:none}
-.usuHLst{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 16px 12px}.usuHLst>div{display:flex;gap:14px;padding:8px 0;border-top:1px solid #eceff2}.usuHLst>div:first-child{border-top:0}
-.usuHLst span{color:#5c6770;min-width:92px;font-variant-numeric:tabular-nums}.usuHLst i{display:block;padding:14px 0;color:#5c6770}`;document.head.appendChild(st)})();
+.usuHLst{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 16px 12px}.usuHDia{border-top:1px solid #e3e8ec}.usuHDia:first-child{border-top:0}.usuHDia summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:10px 0}.usuHDia summary::-webkit-details-marker{display:none}
+.usuHDia summary::before{content:'▸';color:#5c6770;width:12px}.usuHDia[open] summary::before{content:'▾'}.usuHDia summary small{color:#5c6770}.usuHDia summary em{margin-left:auto;font-style:normal;font-size:.8rem;background:#e8f1e8;color:#2e6b2f;border-radius:99px;padding:1px 9px;font-weight:700}
+.usuHDia>div{display:flex;gap:14px;padding:7px 0 7px 20px;border-top:1px solid #f0f2f4}.usuHDia>div:last-child{padding-bottom:10px}
+.usuHLst span{color:#5c6770;min-width:52px;font-variant-numeric:tabular-nums}.usuHLst i{display:block;padding:14px 0;color:#5c6770}`;document.head.appendChild(st)})();
 const LOG_NM={app:'Abriu o app',exec:'Operacional',ver:'Visualizar',rel:'Relatórios do dia',gest:'Gestão'};
 function logAc(m){try{if(!S||!S.apInfo||!S.apInfo.pessoa||typeof gPut!=='function'||typeof G==='undefined'||!G||!G.it)return false;
   const uid='log-'+S.aparelho,o=G.it[uid]||{},h=Array.isArray(o.h)?o.h.slice():[],ag=Date.now();
@@ -71,10 +73,15 @@ function vigiaAcesso(){if(!logApp)logApp=logAc('app');const b=document.body.clas
   const m=b.contains('naInicio')?null:b.contains('somenteVer')?'ver':b.contains('modoGest')?'gest':b.contains('modoTrato')?'exec':null;
   if(m&&m!==modoAnt)logAc(m);modoAnt=m;}
 const dh=ms=>{const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+/* agrupa por dia: cada dia fica minimizado; toque no dia para abrir */
+const DSEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function porDia(h){const g=[];h.forEach(x=>{const d=new Date(x.t),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();let u=g[g.length-1];if(!u||u.k!==k){u={k,d,l:[]};g.push(u)}u.l.push(x)});
+  const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  return g.map(u=>`<details class="usuHDia"><summary><b>${String(u.d.getDate()).padStart(2,'0')}/${String(u.d.getMonth()+1).padStart(2,'0')}/${u.d.getFullYear()}</b><small>${DSEM[u.d.getDay()]}</small><em>${u.l.length} acesso${u.l.length===1?'':'s'}</em></summary>${u.l.map(x=>`<div><span>${hm(x.t)}</span><b>${esc(LOG_NM[x.m]||x.m)}</b></div>`).join('')}</details>`).join('')}
 function abrirHist(c){const o=G.it['log-'+c],h=(o&&Array.isArray(o.h)?o.h:[]).slice(0,30),u=lista().find(x=>x.c===c)||{pessoa:'',tipo:''};
   const f=document.createElement('div');f.className='usuHFundo';const ovAnt=document.body.style.overflow;document.body.style.overflow='hidden';
   f.innerHTML=`<div class="usuHCx"><div class="usuHCab"><div><b>🕘 Histórico de acesso</b><small>${esc(u.pessoa||'')} · ${esc(u.tipo||'Aparelho')} · ${esc(c)} · ${h.length} último${h.length===1?'':'s'}</small></div><button type="button" class="usuHX" aria-label="Fechar">✕</button></div>
-    <div class="usuHLst">${h.length?h.map(x=>`<div><span>${dh(x.t)}</span><b>${esc(LOG_NM[x.m]||x.m)}</b></div>`).join(''):'<i>Nenhum acesso registrado ainda.</i>'}</div></div>`;
+    <div class="usuHLst">${h.length?porDia(h):'<i>Nenhum acesso registrado ainda.</i>'}</div></div>`;
   const fechar=()=>{f.remove();document.body.style.overflow=ovAnt};f.addEventListener('click',e=>{if(e.target===f||e.target.closest('.usuHX'))fechar()});document.body.appendChild(f)}
 window.usuPendentes=()=>{try{return lista().filter(u=>u.pend).length}catch(e){return 0}};
 window.usuCfgHTML=function(){const L=lista();
