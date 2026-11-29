@@ -1391,7 +1391,7 @@ body.naInicio .topoTxt h1{font-size:clamp(16px,5vw,28px)!important}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='469';
+const APP_VERSAO='470';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -4575,5 +4575,19 @@ if('serviceWorker' in navigator){
   window.menuCaminho=pinta;window.menuFecha=fecha;window.menuAbre=()=>{if(document.body.classList.contains('menuFechado'))abre();};pinta();})();
 </script>
 <style>body:not(.naInicio) #btnMenuFJK{display:none!important}</style><script>try{if(/[?&]menu=1/.test(location.search))localStorage.setItem('fjkMenu','1');if(localStorage.getItem('fjkMenu')==='1')document.getElementById('btnMenuFJK').hidden=false}catch(e){}</script>
+<style>/* filtros mais finos e mais juntos, e botões de exportar mais finos (padrão do Registro de Ponto) */
+.hNavUm{min-height:38px}
+.hNavB .gSeta,.hNavUm .gSeta{min-height:38px!important;height:38px;padding:0}
+.hNavUm .gDataBox{min-height:38px!important;height:38px;box-sizing:border-box}
+.hNavUm .hNavLbl{padding:2px 10px;border-radius:11px}
+.hNavUm .tSeta>*{min-height:38px!important;height:38px}
+html body .panel>*:has(.hNavUm)+*:has(.hNavUm):not(#zz9){margin-top:-8px!important}
+.row.compart.fz3 button,.compart>button{padding-top:7px!important;padding-bottom:7px!important;min-height:0!important;font-size:.95rem}
+button.xlsAz{background:#1565c0!important;border-color:#1565c0!important;color:#fff!important;display:flex;align-items:center;justify-content:center;gap:6px}
+.icoX{display:inline-flex;width:20px;height:20px;border-radius:4px;background:#1d6f42;color:#fff;font-size:.72rem;font-weight:900;align-items:center;justify-content:center;font-family:Arial,sans-serif;flex:none}
+</style><script>/* botão de planilha sempre "Excel", azul e com o ícone de Excel (em todas as telas) */
+(function(){let ag=0;const fx=()=>{ag=0;document.querySelectorAll('button').forEach(b=>{if(b.dataset.xlsOk)return;const t=(b.textContent||'').trim();if(!/^📊\s*Excel$/i.test(t))return;b.dataset.xlsOk='1';b.classList.add('xlsAz');b.innerHTML='<span class="icoX">X</span>Excel';});};
+  new MutationObserver(()=>{if(!ag)ag=requestAnimationFrame(fx);}).observe(document.documentElement,{childList:true,subtree:true});fx();})();
+</script>
 </body>
 </html>
