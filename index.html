@@ -1391,7 +1391,7 @@ body.naInicio .topoTxt h1{font-size:clamp(16px,5vw,28px)!important}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='472';
+const APP_VERSAO='473';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -1517,6 +1517,7 @@ async function iniciar(){
 function apNome(){const a=S&&S.apInfo;return a&&a.pessoa?`${a.tipo||'Aparelho'} · ${a.pessoa}`:'';}
 function regAparelho(){try{if(!S||!S.apInfo||!S.apInfo.pessoa)return;if(typeof gPut!=='function'||typeof G==='undefined'||!G||!G.it){setTimeout(regAparelho,5000);return;}
   const uid='ap-'+S.aparelho,o=G.it[uid],a=S.apInfo;if(o&&!o.del&&o.pessoa===a.pessoa&&o.tipoAp===a.tipo)return;
+  if(o&&o.del&&o.excl&&o.excl>(a.desde||0)){if(window.usuVerExcluido)usuVerExcluido();return;}   /* excluído em Usuários depois desta identificação: não volta sozinho */
   gPut({uid,tipo:'aparelho',aparelho:S.aparelho,tipoAp:a.tipo,pessoa:a.pessoa,desde:a.desde||Date.now()});}catch(e){}}
 function perguntarAparelho(){try{if(S.apInfo&&S.apInfo.pessoa){regAparelho();return;}if(document.getElementById('apFundo'))return;
   const f=document.createElement('div');f.id='apFundo';f.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
