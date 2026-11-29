@@ -1391,7 +1391,7 @@ body.naInicio .topoTxt h1{font-size:clamp(16px,5vw,28px)!important}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='476';
+const APP_VERSAO='477';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -4551,7 +4551,7 @@ if('serviceWorker' in navigator){
     const s=caminho().split(' › '),c=h.cloneNode(true);c.querySelectorAll('.note,button').forEach(x=>x.remove());
     const t=nz(c.textContent),u0=nz(s[s.length-1]),u=u0==='ms'?'materiaseca':u0,dup=!!t&&!!u&&t.includes(u);h.classList.toggle('gTitDup',dup);h.classList.toggle('gTitDupN',dup&&!!h.querySelector('.note,button'));}catch(e){}};
   const pinta=()=>{if(window.semTela)semTela();titDup();const f=document.body.classList.contains('menuFechado');const cm=f?caminho():'';b.classList.toggle('mLongo',cm.split(' › ').length>2);const vt=f&&podeVoltar(cm);b.classList.toggle('mVolta',vt);b.innerHTML=f?`<span>☰ ${esc(cm)}</span><span>◀ voltar</span>`:'▲ esconder menu';};
-  window.menuPinta=pinta;
+  window.menuPinta=pinta;window.menuCaminhoTxt=caminho;
   /* barrinha verde: da 3ª tela em diante (Gestão › Currais › Mudar…) volta para a tela anterior; na 2ª abre o menu. Página inicial = ‹ ao lado do FJK */
   function tratoDentro(){try{return $('tabGrpGest').getAttribute('aria-selected')!=='true'&&GT&&GT.t&&(GT.t==='med'?!!(GT.cad||GT.form):!['cocho','ms','fezes'].includes(GT.t));}catch(e){return false;}}
   function podeVoltar(cm){try{if($('viewGest').hidden)return false;if($('tabGrpGest').getAttribute('aria-selected')!=='true')return tratoDentro();
