@@ -1391,7 +1391,7 @@ body.naInicio .topoTxt h1{font-size:clamp(16px,5vw,28px)!important}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='468';
+const APP_VERSAO='469';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -1523,15 +1523,16 @@ function perguntarAparelho(){try{if(S.apInfo&&S.apInfo.pessoa){regAparelho();ret
   f.innerHTML=`<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:20px;border:3px solid #2e7d32;box-shadow:0 10px 40px rgba(0,0,0,.35)">
     <h3 style="margin:0 0 6px;color:#2e7d32;font-size:1.25rem">Identificar este aparelho</h3>
     <p style="margin:0 0 14px;color:#33475b;line-height:1.35">Só é perguntado uma vez. Serve para saber quem fez cada trato e cada alteração.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">
       <button type="button" data-aptipo="Celular" style="padding:16px;font-size:1.05rem;border-radius:12px;border:2px solid #9aa7b4;background:#fff">Celular</button>
-      <button type="button" data-aptipo="Tablet" style="padding:16px;font-size:1.05rem;border-radius:12px;border:2px solid #9aa7b4;background:#fff">Tablet</button></div>
+      <button type="button" data-aptipo="Tablet" style="padding:16px;font-size:1.05rem;border-radius:12px;border:2px solid #9aa7b4;background:#fff">Tablet</button>
+      <button type="button" data-aptipo="Computador" style="padding:16px 6px;font-size:1.05rem;border-radius:12px;border:2px solid #9aa7b4;background:#fff">Computador</button></div>
     <label for="apPessoa" style="display:block;font-weight:700;color:#11253d;margin-bottom:6px">Nome da pessoa que usa</label>
     <input type="text" id="apPessoa" autocomplete="off" placeholder="Ex.: João" style="width:100%;box-sizing:border-box;padding:14px;font-size:1.05rem;border-radius:12px;border:2px solid #9aa7b4;margin-bottom:16px">
     <button type="button" id="apSalvar" style="width:100%;padding:15px;font-size:1.05rem;border-radius:12px;background:#2e7d32;color:#fff;border:0;font-weight:700">Salvar</button></div>`;
   document.body.appendChild(f);let tipo='';
   f.querySelectorAll('[data-aptipo]').forEach(b=>b.onclick=()=>{tipo=b.dataset.aptipo;f.querySelectorAll('[data-aptipo]').forEach(x=>{const on=x===b;x.style.background=on?'#2e7d32':'#fff';x.style.color=on?'#fff':'';x.style.borderColor=on?'#2e7d32':'#9aa7b4';});});
-  f.querySelector('#apSalvar').onclick=()=>{const p=f.querySelector('#apPessoa').value.trim();if(!tipo)return toast('Escolha: celular ou tablet');if(p.length<2)return toast('Digite o nome da pessoa');
+  f.querySelector('#apSalvar').onclick=()=>{const p=f.querySelector('#apPessoa').value.trim();if(!tipo)return toast('Escolha: celular, tablet ou computador');if(p.length<2)return toast('Digite o nome da pessoa');
     S.apInfo={tipo,pessoa:p,desde:Date.now()};save();f.remove();regAparelho();toast(`Aparelho salvo: ${tipo} · ${p}`);};}catch(e){}}
 
 function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600);}
