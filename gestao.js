@@ -3264,11 +3264,11 @@ function salvaIns(id){const nome=fv('nome'),ms=Math.round(fn('ms')*10)/10,preco=
 
 /* ---------- configurações ---------- */
 /* Config. da Gestão separado em botões: Custo · Notas · Raça · Tratos · Balança */
-const gCfgGrpAb=new Set(),CFG_ICO={confbal:'📊',rels:'📤',custo:'💲',venda:'🏷',notas:'📝',raca:'🐂',tratos:'🌾',balanca:'⚖️',senha:'🔑',backup:'💾'};
+const gCfgGrpAb=new Set(),CFG_ICO={confbal:'📊',rels:'📤',custo:'💲',venda:'🏷',notas:'📝',raca:'🐂',tratos:'🌾',balanca:'⚖️',senha:'🔑',usuarios:'👤',backup:'💾'};
 /* ordem e cor dos quadrados: pelo tipo do menu */
-const CFG_TILES=['notas','tratos','balanca','custo','venda','raca','rels','senha','backup','confbal'];
-const CFG_TIPO={notas:['Tratos','#4f9a52'],tratos:['Tratos','#3d8442'],balanca:['Tratos','#2e7d32'],custo:['Gestão','#b8860b'],venda:['Gestão','#946a0c'],raca:['Gestão','#8a6a4a'],rels:['Relatórios','#3f80c4'],confbal:['Relatórios','#2c6aa8'],senha:['Sistema','#5f6b73'],backup:['Sistema','#455a64']};
-const CFG_ABAS=[['custo','Custo'],['venda','Venda'],['notas','Leitura de cocho'],['raca','Animais'],['tratos','Tratos'],['balanca','Balança'],['senha','Senha'],['rels','Relatórios'],['backup','Backup'],['confbal','Conf. balança']];
+const CFG_TILES=['notas','tratos','balanca','custo','venda','raca','rels','senha','usuarios','backup','confbal'];
+const CFG_TIPO={notas:['Tratos','#4f9a52'],tratos:['Tratos','#3d8442'],balanca:['Tratos','#2e7d32'],custo:['Gestão','#b8860b'],venda:['Gestão','#946a0c'],raca:['Gestão','#8a6a4a'],rels:['Relatórios','#3f80c4'],confbal:['Relatórios','#2c6aa8'],senha:['Sistema','#5f6b73'],usuarios:['Sistema','#3d5a73'],backup:['Sistema','#455a64']};
+const CFG_ABAS=[['custo','Custo'],['venda','Venda'],['notas','Leitura de cocho'],['raca','Animais'],['tratos','Tratos'],['balanca','Balança'],['senha','Senha'],['usuarios','Usuários'],['rels','Relatórios'],['backup','Backup'],['confbal','Conf. balança']];
 function tCfg(){const c=gCfg(),hj=hojeKey(),tx=vig(c.taxa,hj),txP=vig(c.taxaP||[],hj),ab=GT.cab||'custo';
   if(!GT.racasEd)GT.racasEd=c.racas.slice().sort(alfa);if(!GT.sexosEd)GT.sexosEd=c.sexos.map(x=>Object.assign({},x));if(!GT.catsEd)GT.catsEd=c.cats.slice();
   if(!GT.notasEd)GT.notasEd=c.notas.slice().sort((a,b)=>a.n-b.n).map(x=>Object.assign({},x));
@@ -3334,6 +3334,7 @@ function tCfg(){const c=gCfg(),hj=hojeKey(),tx=vig(c.taxa,hj),txP=vig(c.taxaP||[
     <div class="gRelFmt"><b>Enviar em:</b>${[['pdf','📄 PDF'],['img','🖼 Foto'],['xls','📊 Excel']].map(([v,t])=>`<button type="button" class="${relDiaFmt()===v?'sel':''}" data-g="relDiaFmt" data-v="${v}">${t}</button>`).join('')}</div>
     <p class="note">Marque os relatórios que vão no botão <b>📤 Relatórios do dia</b> da tela inicial. Ao tocar no botão (com o dia finalizado), o app gera os relatórios marcados no formato escolhido acima e abre o compartilhar do celular para escolher o WhatsApp e a conversa ou o grupo. Salva sozinho ao marcar.</p>
     <div class="gRelLista">${REL_DIA.map(([k,t,d])=>`<label class="gRelIt"><input type="checkbox" data-reld="${k}"${sel.includes(k)?' checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div></section>`;}
+  if(ab==='usuarios')h=window.usuCfgHTML?usuCfgHTML():'<p class="note">Carregando…</p>';
   if(ab==='backup'){const I=window.bkApi?bkApi.info():{};
     h=`<section class="panel gCfgP"><h2>Backup</h2>
     <p class="note"><b>Automático:</b> todo dia às 2h da manhã, no Google Drive (pasta FJK - GESTAO DE TRATOS). Ficam os 20 mais novos.<br>
@@ -3348,7 +3349,7 @@ function tCfg(){const c=gCfg(),hj=hojeKey(),tx=vig(c.taxa,hj),txP=vig(c.taxaP||[
   /* quadrados por tipo (Tratos · Gestão · Relatórios · Sistema); tocou num, abre só ele */
   const sel=CFG_ABAS.find(o=>o[0]===GT.cfgSel);
   if(!sel)return `<div class="gCfgTiles">${CFG_TILES.map(k=>{const [,t]=CFG_ABAS.find(o=>o[0]===k),[g,cor]=CFG_TIPO[k];
-    return `<button type="button" data-g="cfgSel" data-k="${k}" style="--c:${cor}"><small>${g}</small><span class="gIc">${CFG_ICO[k]||''}</span><span>${k==='senha'?'Senhas':t}</span></button>`;}).join('')}</div>`;
+    return `<button type="button" data-g="cfgSel" data-k="${k}" style="--c:${cor}"><small>${g}</small><span class="gIc">${CFG_ICO[k]||''}</span><span>${k==='senha'?'Senhas':t}${k==='usuarios'&&window.usuPendentes&&usuPendentes()?` <em style="font-style:normal;background:#c62828;color:#fff;border-radius:99px;padding:0 8px">${usuPendentes()}</em>`:''}</span></button>`;}).join('')}</div>`;
   return tudo;}   // o caminho (Gestão › Configurações › …) fica só na barrinha verde de cima
 /* ---------- batidas retroativas: uma batida por dia × trato × ração com o realizado dos tratos ---------- */
 let RETRO=null;
