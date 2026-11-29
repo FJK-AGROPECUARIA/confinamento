@@ -37,39 +37,70 @@ function aplicar(){try{const ac=meuAcesso(),ini=document.getElementById('inicio'
   if(!document.body.classList.contains('naInicio')){const b=document.body.classList;const m=b.contains('somenteVer')?'ver':b.contains('modoGest')?'gest':b.contains('modoTrato')?'exec':null;if(m&&!ac[m]&&typeof voltarInicio==='function')voltarInicio()}
 }catch(e){}}
 window.usuAplicar=aplicar;
+/* aparelho excluído em Usuários: esquece a identificação e pergunta de novo (fica aguardando aprovação) */
+function verExcluido(){try{if(!S||!S.aparelho||!S.apInfo||!S.apInfo.pessoa||typeof G==='undefined'||!G||!G.it)return;const o=G.it['ap-'+S.aparelho];
+  if(!(o&&o.del&&o.excl&&o.excl>(S.apInfo.desde||0)))return;S.apInfo=null;try{localStorage.setItem(LEG,'0')}catch(e){}if(typeof save==='function')save();
+  if(typeof voltarInicio==='function'&&!document.body.classList.contains('naInicio'))voltarInicio();aplicar();if(typeof perguntarAparelho==='function')perguntarAparelho();}catch(e){}}
+window.usuVerExcluido=verExcluido;
 
 /* bloqueia a entrada por um menu não liberado (mesmo que alguém chame direto) */
 const pedirOrig=window.pedirSenha;
 if(typeof pedirOrig==='function')window.pedirSenha=function(m){const k=m==='trato'?'exec':m;const ac=meuAcesso();
-  if(k in ac&&!ac[k]){toast('Este aparelho não tem acesso a este menu');return}return pedirOrig.apply(this,arguments)};
+  if(k in ac&&!ac[k]){toast('Este aparelho não tem acesso a este menu');return}if(k==='rel')logAc('rel');return pedirOrig.apply(this,arguments)};
 
 /* ---------- tela de configuração ---------- */
 function lista(){const cods=new Set();Object.values(G.it).forEach(x=>{if(!x||x.del)return;if(x.tipo==='aparelho'&&x.aparelho)cods.add(x.aparelho);if(x.tipo==='acesso'&&x.aparelho)cods.add(x.aparelho)});
   if(S&&S.aparelho&&S.apInfo&&S.apInfo.pessoa)cods.add(S.aparelho);
   return [...cods].map(c=>{const ap=itAp(c)||{},meu=S&&c===S.aparelho;const ac=acessoDe(c);return {c,meu,pessoa:ap.pessoa||(meu&&S.apInfo?S.apInfo.pessoa:'')||'(sem nome)',tipo:ap.tipoAp||(meu&&S.apInfo?S.apInfo.tipo:'')||'',desde:ap.desde||(meu&&S.apInfo?S.apInfo.desde:0),ac,pend:!MENUS.some(([k])=>ac[k])}})
-    .sort((a,b)=>(b.pend-a.pend)||String(a.pessoa).localeCompare(String(b.pessoa),'pt-BR'))}
+    .sort((a,b)=>String(a.pessoa).localeCompare(String(b.pessoa),'pt-BR')||String(a.c).localeCompare(String(b.c)))}
 const dt=ms=>{if(!ms)return '—';const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
+/* histórico de acesso: cada aparelho guarda os 30 últimos acessos no item 'log-<código>' */
+const LOG_NM={app:'Abriu o app',exec:'Operacional',ver:'Visualizar',rel:'Relatórios do dia',gest:'Gestão'};
+function logAc(m){try{if(!S||!S.apInfo||!S.apInfo.pessoa||typeof gPut!=='function'||typeof G==='undefined'||!G||!G.it)return false;
+  const uid='log-'+S.aparelho,o=G.it[uid]||{},h=Array.isArray(o.h)?o.h.slice():[],ag=Date.now();
+  if(h[0]&&h[0].m===m&&ag-h[0].t<10*60e3)return true;h.unshift({t:ag,m});
+  gPut({uid,tipo:'acessolog',aparelho:S.aparelho,pessoa:S.apInfo.pessoa,h:h.slice(0,30),del:0});return true}catch(e){return false}}
+let logApp=false,modoAnt=null;
+function vigiaAcesso(){if(!logApp)logApp=logAc('app');const b=document.body.classList;
+  const m=b.contains('naInicio')?null:b.contains('somenteVer')?'ver':b.contains('modoGest')?'gest':b.contains('modoTrato')?'exec':null;
+  if(m&&m!==modoAnt)logAc(m);modoAnt=m;}
+const abertos=new Set();
+const dh=ms=>{const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function histHTML(c){const o=G.it['log-'+c],h=(o&&Array.isArray(o.h)?o.h:[]).slice(0,30);
+  return `<div class="usuHist">${h.length?h.map(x=>`<div><span>${dh(x.t)}</span><b>${esc(LOG_NM[x.m]||x.m)}</b></div>`).join(''):'<i>Nenhum acesso registrado ainda.</i>'}</div>`}
 window.usuPendentes=()=>{try{return lista().filter(u=>u.pend).length}catch(e){return 0}};
 window.usuCfgHTML=function(){const L=lista();
+  const chip=(u,k,t)=>`<button type="button" data-u="tg" data-c="${esc(u.c)}" data-k="${k}" class="usuChip${u.ac[k]?' on':''}">${u.ac[k]?'✓ ':''}${t}</button>`;
   return `<section class="panel gCfgP"><h2>👤 Usuários</h2>
-    <p class="note">Cada aparelho é identificado no primeiro acesso (tipo e nome). Aparelho novo entra <b>sem nenhum menu</b> até ser liberado aqui. Toque nos menus para liberar ou tirar: o que estiver verde aparece na tela inicial daquele aparelho.</p>
-    ${L.length?L.map(u=>`<div style="border:1px solid #dfe5ea;border-radius:12px;padding:12px;margin:8px 0;${u.pend?'background:#fdeaea;border-color:#f3b4b4':''}">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><b style="font-size:1.05rem">${esc(u.pessoa)}</b><small style="color:#5c6770">${esc(u.tipo)} · código ${esc(u.c)}${u.meu?' · <b>este aparelho</b>':''}</small></div>
-      <small style="display:block;color:#5c6770;margin:2px 0 8px">Desde ${dt(u.desde)}${u.pend?' · <b style="color:#c62828">aguardando liberação</b>':''}</small>
-      <div class="linhas gFiltro" style="display:flex;flex-wrap:wrap;gap:6px">${MENUS.map(([k,t])=>`<button type="button" data-u="tg" data-c="${esc(u.c)}" data-k="${k}" class="${u.ac[k]?'sel':''}">${u.ac[k]?'✓ ':''}${t}</button>`).join('')}</div>
-      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="mini" data-u="todos" data-c="${esc(u.c)}">Liberar todos</button><button type="button" class="mini danger" data-u="nenhum" data-c="${esc(u.c)}">Tirar todos</button></div></div>`).join(''):'<p class="note">Nenhum aparelho identificado ainda.</p>'}</section>`};
+    <style>.usuLst{border:1px solid #dfe5ea;border-radius:12px;overflow:hidden}.usuLin{padding:8px 10px;border-top:1px solid #e6ebef;display:flex;flex-direction:column;gap:6px}.usuLin:first-child{border-top:0}.usuLin.pend{background:#fff4e5}
+      .usuSeta{color:#5c6770;width:12px}.usuHist{background:#f6f8fa;border:1px solid #e3e8ec;border-radius:8px;padding:4px 8px;font-size:.82rem;max-height:260px;overflow:auto}.usuHist>div{display:flex;gap:10px;padding:3px 0;border-top:1px solid #eceff2}.usuHist>div:first-child{border-top:0}.usuHist span{color:#5c6770;min-width:86px;font-variant-numeric:tabular-nums}.usuHist i{color:#5c6770}
+      .usuTop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.usuTop b{font-size:1rem}.usuTop small{color:#5c6770}.usuPend{background:#f0b46a;color:#5a3000;border-radius:99px;padding:1px 8px;font-size:.75rem;font-weight:800}
+      .usuBts{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.usuChip{padding:4px 9px!important;min-height:0!important;font-size:.82rem!important;border-radius:99px!important;border:1.5px solid #b9c4cc!important;background:#fff!important;color:#33424d!important;font-weight:700}
+      .usuChip.on{background:#2e6b2f!important;border-color:#2e6b2f!important;color:#fff!important}.usuMini{padding:4px 9px!important;min-height:0!important;font-size:.8rem!important;border-radius:8px!important;font-weight:800}
+      .usuMini.ok{background:#2e7d32!important;border-color:#2e7d32!important;color:#fff!important}.usuMini.no{background:#c62828!important;border-color:#c62828!important;color:#fff!important}.usuMini.exc{margin-left:auto;background:#fff!important;border:1.5px solid #c62828!important;color:#c62828!important}</style>
+    <p class="note">Cada aparelho é identificado no primeiro acesso (tipo e nome). Aparelho novo fica <b>aguardando aprovação</b>, sem nenhum menu, até ser liberado aqui. Toque no menu para liberar ou tirar (verde = liberado). Excluir tira o aparelho da lista: a pessoa terá de se identificar de novo e esperar nova aprovação.</p>
+    ${L.length?`<div class="usuLst">${L.map(u=>`<div class="usuLin${u.pend?' pend':''}">
+      <div class="usuTop" data-u="hist" data-c="${esc(u.c)}" style="cursor:pointer"><span class="usuSeta">${abertos.has(u.c)?'▾':'▸'}</span><b>${esc(u.pessoa)}</b>${u.pend?'<span class="usuPend">Aguardando aprovação</span>':''}<small>${esc(u.tipo||'Aparelho')} · ${esc(u.c)} · desde ${dt(u.desde)}${u.meu?' · <b>este aparelho</b>':''}</small></div>
+      ${abertos.has(u.c)?histHTML(u.c):''}
+      <div class="usuBts">${chip(u,'exec','Operacional')}${chip(u,'ver','Visualizar')}${chip(u,'rel','Relatórios do dia')}${chip(u,'gest','Gestão')}
+        <button type="button" class="usuMini ok" data-u="todos" data-c="${esc(u.c)}">✓ Todos</button><button type="button" class="usuMini no" data-u="nenhum" data-c="${esc(u.c)}">✕ Nenhum</button>${u.meu?'':`<button type="button" class="usuMini exc" data-u="excluir" data-c="${esc(u.c)}">🗑 Excluir</button>`}</div></div>`).join('')}</div>`:'<p class="note">Nenhum aparelho identificado ainda.</p>'}</section>`};
 function grava(c,menus){const old=G.it['acc-'+c]||{};gPut(Object.assign({},old,{uid:'acc-'+c,tipo:'acesso',aparelho:c,menus,por:(S&&S.apInfo&&S.apInfo.pessoa)||'',del:0}));
   try{gRenderManter()}catch(e){try{gRender()}catch(e2){}}aplicar()}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-u]');if(!b)return;const a=b.dataset.u;
   if(a==='verAcesso'){toast('Verificando…');try{await gSync(true)}catch(x){}aplicar();if(!MENUS.some(([k])=>meuAcesso()[k]))toast('Ainda não liberado');return}
   const c=b.dataset.c,ac=acessoDe(c);
+  if(a==='hist'){abertos.has(c)?abertos.delete(c):abertos.add(c);try{gRenderManter()}catch(e){try{gRender()}catch(e2){}}return}
   if(a==='tg'){const k=b.dataset.k;ac[k]=!ac[k];
     if(S&&c===S.aparelho&&k==='gest'&&!ac[k]){toast('Não dá para tirar a Gestão do próprio aparelho por aqui');return}
     grava(c,ac);return}
   if(a==='todos'){grava(c,Object.assign({},TUDO));return}
+  if(a==='excluir'){if(S&&c===S.aparelho){toast('Não dá para excluir o próprio aparelho');return}const u=lista().find(x=>x.c===c);
+    const ok=typeof confirmaVermelho==='function'?await confirmaVermelho('Excluir este aparelho?',`${u?u.pessoa:''} · ${u?u.tipo:''} · ${c}\n\nO aparelho sai da lista e perde o acesso. Para voltar, a pessoa terá de se identificar de novo e aguardar nova aprovação.`,'Excluir','Cancelar'):false;if(ok!==true)return;
+    const ag=Date.now();['ap-','acc-'].forEach(pf=>{const o=G.it[pf+c];if(o)gPut(Object.assign({},o,{del:1,excl:ag}));else if(pf==='ap-')gPut({uid:'ap-'+c,tipo:'aparelho',aparelho:c,del:1,excl:ag});});
+    try{gRenderManter()}catch(e){try{gRender()}catch(e2){}}return}
   if(a==='nenhum'){if(S&&c===S.aparelho){toast('Não dá para tirar o acesso do próprio aparelho');return}grava(c,Object.assign({},NADA));return}
 });
 
 /* aplica ao abrir, ao identificar e sempre que a nuvem trouxer novidade */
-setTimeout(aplicar,300);setInterval(aplicar,3000);
+setTimeout(aplicar,300);setInterval(()=>{verExcluido();aplicar();vigiaAcesso();},3000);
 })();
