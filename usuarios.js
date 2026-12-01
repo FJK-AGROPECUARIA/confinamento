@@ -87,13 +87,15 @@ function vigiaTela(){try{if(document.body.classList.contains('naInicio')){telaAn
 /* alterações da Gestão (tudo que passa pelo gPut): o que foi incluído, alterado ou excluído, com os campos que mudaram */
 const TIPO_NM={insumo:'Insumo',racao:'Ração',lote:'Lote',carga:'Batida',leitura:'Leitura de cocho',currais:'Currais',prevdia:'Previsto por dia',config:'Configurações',cfgBalanca:'Config. balança',prevNTr:'Tratos por curral',tratosCad:'Tratos cadastrados',acesso:'Acesso de usuário',aparelho:'Aparelho'};
 const vStr=v=>{if(v==null||v==='')return '—';if(typeof v==='object'){const j=JSON.stringify(v);return j.length>80?j.slice(0,77)+'…':j}const t=String(v);return t.length>60?t.slice(0,57)+'…':t};
+/* gravações automáticas do sistema (não são ação da pessoa): ficam fora do log */
+const LOG_IGN=new Set(['acessolog','ultponto','tomado','prevdia','diag','diagc','retroBk','regraleit']);
 const NAO=new Set(['ts','uid','tsOrd','por','excl']);
 function descreve(x,old){const nm=TIPO_NM[x.tipo]||x.tipo||'Registro',ident=x.nome||x.curral||x.lote||x.apelido||x.pessoa||x.aparelho||'';
   if(x.del&&(!old||!old.del))return `Excluiu ${nm}${ident?' '+vStr(ident):''}`;
   if(!old||old.del){const cs=Object.keys(x).filter(k=>!NAO.has(k)&&k!=='tipo'&&k!=='del'&&x[k]!==''&&x[k]!=null).slice(0,8).map(k=>k+': '+vStr(x[k]));return `Incluiu ${nm}${ident?' '+vStr(ident):''}${cs.length?' — '+cs.join(' · '):''}`}
   const ks=[...new Set([...Object.keys(x),...Object.keys(old)])].filter(k=>!NAO.has(k)&&JSON.stringify(x[k])!==JSON.stringify(old[k]));if(!ks.length)return '';
   return `Alterou ${nm}${ident?' '+vStr(ident):''} — `+ks.slice(0,10).map(k=>`${k}: ${vStr(old[k])} → ${vStr(x[k])}`).join(' · ')}
-if(typeof window.gPut==='function'){const gPutOrig=window.gPut;window.gPut=function(x){let d='';try{if(x&&x.uid&&!/^log-/.test(x.uid)&&x.tipo!=='acessolog'){const old=G.it[x.uid];d=descreve(x,old?JSON.parse(JSON.stringify(old)):null)}}catch(e){}
+if(typeof window.gPut==='function'){const gPutOrig=window.gPut;window.gPut=function(x){let d='';try{if(x&&x.uid&&!/^log-/.test(x.uid)&&!LOG_IGN.has(x.tipo)){const old=G.it[x.uid];d=descreve(x,old?JSON.parse(JSON.stringify(old)):null)}}catch(e){}
   const r=gPutOrig.apply(this,arguments);if(d)logQ('alterou',d);return r}}
 
 /* tratos (manual e automação): registro novo, apagado ou editado neste aparelho */
@@ -170,7 +172,7 @@ const dBr=k=>k.split('-').reverse().join('/');
 async function lgCarregar(forca){if(LG.carr)return;if(!forca&&LG.d&&Date.now()-LG.ts<60000)return;LG.carr=true;LG.erro='';
   try{await logEnviar();const r=await fetch(apiUrl()+'?acao=log',{cache:'no-store'});const j=await r.json();if(!j||!j.ok)throw new Error((j&&j.erro)||'erro');
     const nomes={};lista().forEach(u=>{nomes[u.c]={p:u.pessoa,t:u.tipo}});
-    LG.d=(j.itens||[]).map(x=>{const n=nomes[x.ap]||{};return Object.assign({t:+x.t,tp:x.tp,o:x.o,ap:String(x.ap||''),pe:n.p||x.pe||'(sem nome)',tipoAp:n.t||''},lgParse(x))}).sort((a,b)=>b.t-a.t);LG.ts=Date.now();}
+    LG.d=(j.itens||[]).filter(x=>!/^(Incluiu|Alterou|Excluiu) (ultponto|tomado|prevdia|diag|diagc|retroBk|regraleit|Previsto por dia)\b/.test(String(x.o||''))).map(x=>{const n=nomes[x.ap]||{};return Object.assign({t:+x.t,tp:x.tp,o:x.o,ap:String(x.ap||''),pe:n.p||x.pe||'(sem nome)',tipoAp:n.t||''},lgParse(x))}).sort((a,b)=>b.t-a.t);LG.ts=Date.now();}
   catch(e){LG.erro='Não foi possível buscar o log na nuvem. Verifique a internet e toque em Atualizar.';}
   finally{LG.carr=false;try{if(GT&&GT.cfgSel==='logs')gRenderManter()}catch(e){}}}
 function lgFiltra(sem){const f=LG.f,q=f.q.trim().toLowerCase();return (LG.d||[]).filter(x=>{const dk=kDia(x.t);
