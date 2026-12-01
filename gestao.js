@@ -5225,15 +5225,15 @@ function zootDados(dia,loc){const X=gCtx(),L=gTodos('lote').filter(l=>l.ent&&cab
   const cab=rows.reduce((a,r)=>a+r.cab,0),pond=k=>{let s=0,w=0;rows.forEach(r=>{if(ok(r[k])){s+=r[k]*r.cab;w+=r.cab;}});return w?s/w:NaN;};
   const T={cab};['dias','msRac','pE','pP','gmd','mnG','mnD','msG','msD','ms1','ms5','pvG','pvD','pv1','pv5','fD','fA'].forEach(k=>T[k]=pond(k));
   return {dia,loc:loc||'T',rows,T};}
-const ZCOLS=[ // [chave, título, grupo, casas, largura no PDF]
+const ZCOLS=[ // [chave, título, grupo, casas, largura no PDF] — do Trato em diante todas as colunas com a mesma largura
   ['c','Curral','id',null,177],['ent','Entrada','id','dia',120],['sexo','Sexo','id',null,48],['cab','Cab.','id',0,70],
-  ['dias','Dias','id2',0,60],['rac','Dieta','id2',null,80],['msRac','MS dieta','id2',1,95],
-  ['pE','Entrada','pes',0,90],['pP','Projetado','pes',0,105],['gmd','GMD','pes',2,70],
-  ['nota','','nt',0,55],
-  ['pvG','Geral','pv',2,75],['pvD','Dia','pv',2,75],['pv1','D-1','pv',2,75],['pv5','5 dias','pv',2,75],
-  ['mnG','Geral','mn',2,85],['mnD','Dia','mn',2,85],
-  ['msG','Geral','ms',2,80],['msD','Dia','ms',2,80],['ms1','D-1','ms',2,80],['ms5','5 dias','ms',2,80],
-  ['fD','Diária','fin','rs',95],['fA','Acumulado','fin','rs',115]];
+  ['dias','Dias','id2',0,82],['rac','Dieta','id2',null,82],['msRac','MS Tot','id2',1,82],
+  ['pE','Ent','pes',0,82],['pP','Proj','pes',0,82],['gmd','GMD','pes',2,82],
+  ['nota','','nt',0,82],
+  ['pvG','Geral','pv',2,82],['pvD','Dia','pv',2,82],['pv1','D-1','pv',2,82],['pv5','D-5','pv',2,82],
+  ['mnG','Geral','mn',2,82],['mnD','Dia','mn',2,82],
+  ['msG','Geral','ms',2,82],['msD','Dia','ms',2,82],['ms1','D-1','ms',2,82],['ms5','D-5','ms',2,82],
+  ['fD','Diária','fin','rs',82],['fA','Acum.','fin','rs',82]];
 const ZGRP={id:'Identificação',id2:'Trato',nt:'Nota',fin:'R$/cab',pes:'Peso (kg)',mn:'MN kg/cab/dia',ms:'MS kg/cab/dia',pv:'% IMS do PV'};
 const ZCOR={id:'#24502a',id2:'#5b8f3e',pes:'#24502a',nt:'#5b8f3e',pv:'#24502a',mn:'#5b8f3e',ms:'#24502a',fin:'#1f5fa8'};
 const zVal=(r,k,d)=>{const v=r[k];if(d==='dia')return v?dB(v):'';if(d==='rs')return ok(+v)?nf(+v,2):'—';if(d==null)return v==null?'':String(v);return ok(+v)&&v!==null&&v!==''?nf(+v,d):'—';};
@@ -5283,7 +5283,8 @@ function zootCanvas(D){const W=1754,top=84,rowH=38,hd=72,porPag=Math.max(5,Math.
     const ROXO='#24502a';  // linha MÉDIA: verde escuro do cabeçalho
     /* linha dos títulos das colunas: cada grupo na cor do seu título de cima (verde escuro / verde claro alternados; financeiro azul) */
     {let a=0;for(let i=1;i<=ZCOLS.length;i++){if(i===ZCOLS.length||ZCOLS[i][2]!==ZCOLS[a][2]){const gx=pos[a].x,gw=pos[i-1].x+pos[i-1].w-gx;x.fillStyle=ZCOR[ZCOLS[a][2]]||'#24502a';x.fillRect(gx+2,y+38,gw-4,32);a=i;}}}
-    x.fillStyle='#fff';x.font='bold 17px Arial';ZCOLS.forEach((c,i)=>{if(c[0]==='c'&&window.ZCALIGN==='left'){x.textAlign='left';x.fillText(c[1],pos[i].x+8,y+60);}else{x.textAlign='center';x.fillText(c[1],pos[i].x+pos[i].w/2,y+60);}});
+    x.fillStyle='#fff';ZCOLS.forEach((c,i)=>{let fs=17;x.font='bold 17px Arial';while(fs>12&&x.measureText(c[1]).width>pos[i].w-8){fs--;x.font='bold '+fs+'px Arial';}  /* título que não cabe: letra um pouco menor */
+      if(c[0]==='c'&&window.ZCALIGN==='left'){x.textAlign='left';x.fillText(c[1],pos[i].x+8,y+60);}else{x.textAlign='center';x.fillText(c[1],pos[i].x+pos[i].w/2,y+60);}});
     y+=hd;
     R.forEach((r,j)=>{const tot=!!r.__tot,v=tot?Object.assign({c:'MÉDIA',lote:'',sexo:'',ent:'',rac:'',nota:null},D.T):r;
       if(tot){x.fillStyle=ROXO;x.fillRect(30,y,W-60,rowH);}else if(j%2){x.fillStyle=window.ZSTRIPE||'#dde6cf';x.fillRect(30,y,W-60,rowH);}  // linhas alternadas: uma clara, uma mais escura
@@ -5295,13 +5296,13 @@ function zootCanvas(D){const W=1754,top=84,rowH=38,hd=72,porPag=Math.max(5,Math.
         x.fillText(tt,al==='left'?pos[i].x+8:pos[i].x+pos[i].w/2,y+26);});
       y+=rowH;});
     x.textAlign='left';x.fillStyle='#5d6b7a';x.font='17px Arial';
-    x.fillText('MN/MS em kg por cabeça por dia · Geral = média desde a entrada · D-1 = dia anterior · 5 dias = média dos últimos 5 dias · Média ponderada pelas cabeças.',40,cv.height-26);
+    x.fillText('MN/MS em kg por cabeça por dia · Geral = média desde a entrada · D-1 = dia anterior · D-5 = média dos últimos 5 dias · Média ponderada pelas cabeças.',40,cv.height-26);
     pags.push(cv);}
   return pags;}
 async function zootExport(tipo,dia,loc){const D=zootDados(dia,loc);if(!D.rows.length)return toast('Nenhum lote com animais neste dia');
   const nome=`FJK - Índices do dia ${dB(dia).replace(/\//g,'-')}${D.loc==='C'?' - Confinamento':D.loc==='P'?' - Pasto':''}`;
   try{if(tipo==='xls'){const lin=r=>ZCOLS.map(c=>{const v=r[c[0]];return c[3]==='dia'?xc(v||null,'dia'):c[3]==='rs'?xc(ok(+v)?+v:'','rs'):c[3]==null?xc(v==null?'':v):xc(ok(+v)&&v!==null?+v:'',c[3]===0?'int':'dec');});
-      return gExcel(nome,[['Zootécnico',ZCOLS.map(c=>(c[2]==='fin'?c[1]+' R$/cab':c[0]==='gmd'?'GMD':c[0]==='nota'?'Nota':/^id/.test(c[2])?(c[0]==='msRac'?'MS dieta %':c[0]==='ent'?'Data entrada':c[1]):ZGRP[c[2]].replace(' kg/cab/dia','').replace('% IMS do PV','%PV').replace(' (kg)','')+' '+c[1])),D.rows.map(lin).concat([lin(Object.assign({},D.T,{c:'MÉDIA',lote:'',sexo:'',ent:'',rac:'',nota:'',dias:null,msRac:null}))]),ZCOLS.map(c=>Math.max(8,Math.round(c[4]/9)))]]);}
+      return gExcel(nome,[['Zootécnico',ZCOLS.map(c=>(c[2]==='fin'?(c[0]==='fA'?'Acumulado':c[1])+' R$/cab':c[0]==='gmd'?'GMD':c[0]==='nota'?'Nota':/^id/.test(c[2])?(c[0]==='msRac'?'MS Tot %':c[0]==='ent'?'Data entrada':c[1]):ZGRP[c[2]].replace(' kg/cab/dia','').replace('% IMS do PV','%PV').replace(' (kg)','')+' '+c[1])),D.rows.map(lin).concat([lin(Object.assign({},D.T,{c:'MÉDIA',lote:'',sexo:'',ent:'',rac:'',nota:'',dias:null,msRac:null}))]),ZCOLS.map(c=>Math.max(8,Math.round(c[4]/9)))]]);}
     const P=zootCanvas(D);
     if(tipo==='pdf')return await compartilharArquivo(fzPdf(P),nome+'.pdf','application/pdf');
     if(P.length===1)return P[0].toBlob(b=>compartilharArquivo(b,nome+'.png','image/png'),'image/png');
