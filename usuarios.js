@@ -55,15 +55,6 @@ function lista(){const cods=new Set();Object.values(G.it).forEach(x=>{if(!x||x.d
     .sort((a,b)=>String(a.pessoa).localeCompare(String(b.pessoa),'pt-BR')||String(a.c).localeCompare(String(b.c)))}
 const dt=ms=>{if(!ms)return '—';const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
 /* histórico de acesso: cada aparelho guarda os 30 últimos acessos no item 'log-<código>' */
-(function(){if(document.getElementById('usuHEst'))return;const st=document.createElement('style');st.id='usuHEst';st.textContent=`.usuHFundo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}
-.usuHCx{background:var(--card,#fff);border-radius:16px;width:100%;max-width:440px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35);overflow:hidden}
-.usuHCab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #e3e8ec}.usuHCab b{display:block;font-size:1.05rem;color:#2e6b2f}.usuHCab small{color:#5c6770}
-.usuHX{background:#d32f2f!important;color:#fff!important;border:0!important;border-radius:10px!important;width:38px;height:38px;min-height:0!important;padding:0!important;font-size:1.1rem!important;font-weight:800;flex:none}
-.usuHLst{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 16px 12px}.usuHDia{border-top:1px solid #e3e8ec}.usuHDia:first-child{border-top:0}.usuHDia summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:10px 0}.usuHDia summary::-webkit-details-marker{display:none}
-.usuHDia summary::before{content:'▸';color:#5c6770;width:12px}.usuHDia[open] summary::before{content:'▾'}.usuHDia summary small{color:#5c6770}.usuHDia summary em{margin-left:auto;font-style:normal;font-size:.8rem;background:#e8f1e8;color:#2e6b2f;border-radius:99px;padding:1px 9px;font-weight:700}
-.usuHDia>div{display:flex;gap:14px;padding:7px 0 7px 20px;border-top:1px solid #f0f2f4}.usuHDia>div:last-child{padding-bottom:10px}
-.usuHLst span{color:#5c6770;min-width:44px;font-variant-numeric:tabular-nums}.usuHDia>div>i{font-style:normal;width:20px;flex:none}.usuHDia>div>b{font-weight:600;word-break:break-word}.usuHDia>div.tp-viu>b{font-weight:400;color:#33475b}.usuHAv{display:block;padding:8px 0;color:#b26a00!important}
-.usuHFil{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid #e3e8ec}.usuHFil button{padding:4px 10px!important;min-height:0!important;font-size:.8rem!important;border-radius:99px!important;border:1.5px solid #b9c4cc!important;background:#fff!important;color:#33475b!important;font-weight:700}.usuHFil button.on{background:#2e6b2f!important;border-color:#2e6b2f!important;color:#fff!important}.usuHLst i{display:block;padding:14px 0;color:#5c6770}`;document.head.appendChild(st)})();
 const LOG_NM={app:'Abriu o app',exec:'Operacional',ver:'Visualizar',rel:'Relatórios do dia',gest:'Gestão'};
 function logAc(m){try{if(!S||!S.apInfo||!S.apInfo.pessoa||typeof gPut!=='function'||typeof G==='undefined'||!G||!G.it)return false;
   const uid='log-'+S.aparelho,o=G.it[uid]||{},h=Array.isArray(o.h)?o.h.slice():[],ag=Date.now();
@@ -74,27 +65,6 @@ function vigiaAcesso(){if(!logApp)logApp=logAc('app');const b=document.body.clas
   const m=b.contains('naInicio')?null:b.contains('somenteVer')?'ver':b.contains('modoGest')?'gest':b.contains('modoTrato')?'exec':null;
   if(m&&m!==modoAnt)logAc(m);modoAnt=m;}
 const dh=ms=>{const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-/* agrupa por dia: cada dia fica minimizado; toque no dia para abrir */
-const DSEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
-const TP_ICO={acesso:'🔑',viu:'👁',alterou:'✏️'};
-function porDia(h){const g=[];h.forEach(x=>{const d=new Date(x.t),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();let u=g[g.length-1];if(!u||u.k!==k){u={k,d,l:[]};g.push(u)}u.l.push(x)});
-  const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-  return g.map(u=>{const na=u.l.filter(x=>x.tp==='alterou').length;return `<details class="usuHDia"><summary><b>${String(u.d.getDate()).padStart(2,'0')}/${String(u.d.getMonth()+1).padStart(2,'0')}/${u.d.getFullYear()}</b><small>${DSEM[u.d.getDay()]}</small><em>${u.l.length} registro${u.l.length===1?'':'s'}${na?` · ${na} alteraç${na===1?'ão':'ões'}`:''}</em></summary>${u.l.map(x=>`<div class="tp-${esc(x.tp||'')}"><span>${hm(x.t)}</span><i>${TP_ICO[x.tp]||'•'}</i><b>${esc(x.o||'')}</b></div>`).join('')}</details>`}).join('')}
-function abrirHist(c){const u=lista().find(x=>x.c===c)||{pessoa:'',tipo:''};let itens=null,filtro='tudo';
-  const f=document.createElement('div');f.className='usuHFundo';const ovAnt=document.body.style.overflow;document.body.style.overflow='hidden';
-  f.innerHTML=`<div class="usuHCx"><div class="usuHCab"><div><b>🕘 Histórico</b><small>${esc(u.pessoa||'')} · ${esc(u.tipo||'Aparelho')} · ${esc(c)} · últimos ${LOG_DIAS} dias</small></div><button type="button" class="usuHX" aria-label="Fechar">✕</button></div>
-    <div class="usuHFil"><button type="button" data-hf="tudo" class="on">Tudo</button><button type="button" data-hf="alterou">✏️ Alterações</button><button type="button" data-hf="viu">👁 Telas vistas</button><button type="button" data-hf="acesso">🔑 Acessos</button></div>
-    <div class="usuHLst"><i>Carregando o histórico…</i></div></div>`;
-  const lst=f.querySelector('.usuHLst');
-  const pinta=()=>{if(!itens)return;const h=filtro==='tudo'?itens:itens.filter(x=>x.tp===filtro);lst.innerHTML=h.length?porDia(h):'<i>Nenhum registro neste período.</i>';};
-  const fechar=()=>{f.remove();document.body.style.overflow=ovAnt};
-  f.addEventListener('click',e=>{if(e.target===f||e.target.closest('.usuHX')){fechar();return}const b=e.target.closest('[data-hf]');if(b){filtro=b.dataset.hf;f.querySelectorAll('[data-hf]').forEach(x=>x.classList.toggle('on',x===b));pinta();}});
-  document.body.appendChild(f);
-  (async()=>{try{if(S&&c===S.aparelho)await logEnviar();const r=await fetch(apiUrl()+'?acao=log&ap='+encodeURIComponent(c),{cache:'no-store'});const j=await r.json();if(!j||!j.ok)throw new Error((j&&j.erro)||'erro');
-      itens=(j.itens||[]).slice();if(S&&c===S.aparelho)LOGQ.forEach(x=>itens.push(x));itens.sort((a,b)=>b.t-a.t);pinta();}
-    catch(e){const o=G.it['log-'+c];itens=(o&&Array.isArray(o.h)?o.h:[]).map(x=>({t:x.t,tp:'acesso',o:x.m==='app'?'Abriu o app':'Entrou em '+(LOG_NM[x.m]||x.m)}));pinta();
-      lst.insertAdjacentHTML('afterbegin','<i class="usuHAv">Sem conexão com a nuvem: mostrando só os acessos guardados no aparelho.</i>');}})();}
-
 /* ---------- log de ações: o que o aparelho viu e alterou. Fica numa fila no aparelho e sobe para a aba "Log de ações" da planilha
    (não entra nos dados que os outros aparelhos baixam nem no backup). A nuvem guarda 30 dias. ---------- */
 const LOG_DIAS=30,LOGK='trLogQ';let LOGQ=[];try{LOGQ=JSON.parse(localStorage.getItem(LOGK)||'[]')||[]}catch(e){LOGQ=[]}
@@ -143,24 +113,28 @@ function vigiaPrev(){try{if(!S||!S.prev)return;const j=JSON.stringify(S.prev);if
   if(mud.length)logQ('alterou','Previsto — '+mud.slice(0,15).join(' · ')+(mud.length>15?` (+${mud.length-15})`:''));prevSnap=j}catch(e){}}
 window.usuPendentes=()=>{try{return lista().filter(u=>u.pend).length}catch(e){return 0}};
 window.usuCfgHTML=function(){const L=lista();
-  const chip=(u,k,t)=>`<button type="button" data-u="tg" data-c="${esc(u.c)}" data-k="${k}" class="usuChip${u.ac[k]?' on':''}">${u.ac[k]?'✓ ':''}${t}</button>`;
+  const chip=(u,k,t)=>`<button type="button" data-u="tg" data-c="${esc(u.c)}" data-k="${k}" class="usuChip${u.ac[k]?' on':''}"><span class="usuCk">${u.ac[k]?'✓':''}</span>${t}</button>`;
   return `<section class="panel gCfgP"><h2>👤 Usuários</h2>
-    <style>.usuLst{border:1px solid #dfe5ea;border-radius:12px;overflow:hidden}.usuLin{padding:8px 10px;border-top:1px solid #e6ebef;display:flex;flex-direction:column;gap:6px}.usuLin:first-child{border-top:0}.usuLin.pend{background:#fff4e5}
-      .usuTop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.usuTop b{font-size:1rem}.usuTop small{color:#5c6770}.usuPend{background:#f0b46a;color:#5a3000;border-radius:99px;padding:1px 8px;font-size:.75rem;font-weight:800}
-      .usuBts{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.usuChip{padding:4px 9px!important;min-height:0!important;font-size:.82rem!important;border-radius:99px!important;border:1.5px solid #b9c4cc!important;background:#fff!important;color:#33424d!important;font-weight:700}
-      .usuChip.on{background:#2e6b2f!important;border-color:#2e6b2f!important;color:#fff!important}.usuMini{padding:4px 9px!important;min-height:0!important;font-size:.8rem!important;border-radius:8px!important;font-weight:800}
-      .usuMini.ok{background:#1565c0!important;border-color:#1565c0!important;color:#fff!important}.usuMini.no{background:#c62828!important;border-color:#c62828!important;color:#fff!important}.usuMini.hs{background:#fff!important;border:1.5px solid #5c6770!important;color:#33475b!important}.usuMini.hs.on{background:#33475b!important;color:#fff!important}.usuMini.exc{margin-left:auto;background:#fff!important;border:1.5px solid #c62828!important;color:#c62828!important}</style>
-    <p class="note">Cada aparelho é identificado no primeiro acesso (tipo e nome). Aparelho novo fica <b>aguardando aprovação</b>, sem nenhum menu, até ser liberado aqui. Toque no menu para liberar ou tirar (verde = liberado). Excluir tira o aparelho da lista: a pessoa terá de se identificar de novo e esperar nova aprovação.</p>
-    ${L.length?`<div class="usuLst">${L.map(u=>`<div class="usuLin${u.pend?' pend':''}">
-      <div class="usuTop" data-u="hist" data-c="${esc(u.c)}" style="cursor:pointer"><b>${esc(u.pessoa)}</b>${u.pend?'<span class="usuPend">Aguardando aprovação</span>':''}<small>${esc(u.tipo||'Aparelho')} · ${esc(u.c)} · desde ${dt(u.desde)}${u.meu?' · <b>este aparelho</b>':''}</small></div>
-      <div class="usuBts">${chip(u,'exec','Operacional')}${chip(u,'ver','Visualizar')}${chip(u,'rel','Relatórios do dia')}${chip(u,'gest','Gestão')}
-        <button type="button" class="usuMini hs" data-u="hist" data-c="${esc(u.c)}">🕘 Histórico</button><button type="button" class="usuMini ok" data-u="todos" data-c="${esc(u.c)}">✓ Todos</button><button type="button" class="usuMini no" data-u="nenhum" data-c="${esc(u.c)}">✕ Nenhum</button>${u.meu?'':`<button type="button" class="usuMini exc" data-u="excluir" data-c="${esc(u.c)}">🗑 Excluir</button>`}</div></div>`).join('')}</div>`:'<p class="note">Nenhum aparelho identificado ainda.</p>'}</section>`};
+    <style>.usuLst{display:flex;flex-direction:column;gap:10px}.usuCard{border:1.5px solid #d5dde3;border-radius:14px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 3px rgba(0,0,0,.05)}.usuCard.pend{background:#fff7ea;border-color:#f0b46a}
+      .usuTop{display:flex;align-items:center;gap:8px}.usuTop b{font-size:1.05rem}.usuTop .usuNm{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.usuInfo{color:#5c6770;font-size:.85rem;margin-top:-4px}
+      .usuPend{background:#f0b46a;color:#5a3000;border-radius:99px;padding:1px 8px;font-size:.75rem;font-weight:800}
+      .usuAcoes{display:flex;gap:6px}.usuMini{padding:5px 12px!important;min-height:0!important;height:32px;font-size:.82rem!important;border-radius:8px!important;font-weight:800;flex:none}
+      .usuMini.ok{background:#1565c0!important;border:1.5px solid #1565c0!important;color:#fff!important}.usuMini.no{background:#c62828!important;border:1.5px solid #c62828!important;color:#fff!important}.usuMini.exc{background:#fff!important;border:1.5px solid #c62828!important;color:#c62828!important}
+      .usuMenus{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}@media(max-width:560px){.usuMenus{grid-template-columns:repeat(2,1fr)}}
+      .usuChip{display:flex;align-items:center;gap:8px;width:100%;height:42px;min-height:0!important;padding:0 10px!important;font-size:.88rem!important;border-radius:10px!important;border:1.5px solid #b9c4cc!important;background:#fff!important;color:#33424d!important;font-weight:700;text-align:left;box-sizing:border-box}
+      .usuCk{width:20px;height:20px;border-radius:5px;border:2px solid #9aa7b1;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;flex:none;background:#fff;color:#2e6b2f}
+      .usuChip.on{background:#2e6b2f!important;border-color:#2e6b2f!important;color:#fff!important}.usuChip.on .usuCk{border-color:#fff;background:#fff}</style>
+    <p class="note">Cada aparelho é identificado no primeiro acesso (tipo e nome). Aparelho novo fica <b>aguardando aprovação</b>, sem nenhum menu, até ser liberado aqui. Toque no menu para liberar ou tirar (verde = liberado). Excluir tira o aparelho da lista: a pessoa terá de se identificar de novo e esperar nova aprovação. O que cada um fez fica em <b>📜 Log de usuários</b>.</p>
+    ${L.length?`<div class="usuLst">${L.map(u=>`<div class="usuCard${u.pend?' pend':''}">
+      <div class="usuTop"><div class="usuNm"><b>${esc(u.pessoa)}</b>${u.pend?'<span class="usuPend">Aguardando aprovação</span>':''}</div>${u.meu?'':`<button type="button" class="usuMini exc" data-u="excluir" data-c="${esc(u.c)}">🗑 Excluir</button>`}</div>
+      <div class="usuInfo">${esc(u.tipo||'Aparelho')} · ${esc(u.c)} · desde ${dt(u.desde)}${u.meu?' · <b>este aparelho</b>':''}</div>
+      <div class="usuAcoes"><button type="button" class="usuMini ok" data-u="todos" data-c="${esc(u.c)}">✓ Todos</button><button type="button" class="usuMini no" data-u="nenhum" data-c="${esc(u.c)}">✕ Nenhum</button></div>
+      <div class="usuMenus">${chip(u,'exec','Operacional')}${chip(u,'ver','Visualizar')}${chip(u,'rel','Relatórios do dia')}${chip(u,'gest','Gestão')}</div></div>`).join('')}</div>`:'<p class="note">Nenhum aparelho identificado ainda.</p>'}</section>`};
 function grava(c,menus){const old=G.it['acc-'+c]||{};gPut(Object.assign({},old,{uid:'acc-'+c,tipo:'acesso',aparelho:c,menus,por:(S&&S.apInfo&&S.apInfo.pessoa)||'',del:0}));
   try{gRenderManter()}catch(e){try{gRender()}catch(e2){}}aplicar()}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-u]');if(!b)return;const a=b.dataset.u;
   if(a==='verAcesso'){toast('Verificando…');try{await gSync(true)}catch(x){}aplicar();if(!MENUS.some(([k])=>meuAcesso()[k]))toast('Ainda não liberado');return}
   const c=b.dataset.c,ac=acessoDe(c);
-  if(a==='hist'){abrirHist(c);return}
   if(a==='tg'){const k=b.dataset.k;ac[k]=!ac[k];
     if(S&&c===S.aparelho&&k==='gest'&&!ac[k]){toast('Não dá para tirar a Gestão do próprio aparelho por aqui');return}
     grava(c,ac);return}
@@ -174,4 +148,69 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-u]')
 
 /* aplica ao abrir, ao identificar e sempre que a nuvem trouxer novidade */
 setTimeout(aplicar,300);setInterval(()=>{verExcluido();aplicar();vigiaAcesso();vigiaTela();vigiaHist();vigiaPrev();},3000);
+
+/* ================= LOG DE USUÁRIOS (Gestão › Configurações › Log de usuários) =================
+   Tudo em sequência, do mais recente; filtros por mês, dia, usuário, aparelho, tipo, assunto e busca. Busca da nuvem (30 dias). */
+const LG={d:null,carr:false,erro:'',ts:0,f:{mes:'',dia:'',pe:'',ap:'',tp:'',as:'',q:''},lim:200};
+const ASSUNTOS=Object.values(TIPO_NM).sort((a,b)=>b.length-a.length);
+function lgParse(x){const o=String(x.o||'');let v='',a='',d=o,m;
+  if(x.tp==='acesso'){v='Acesso';if(/^Abriu o app/.test(o)){a='App';d='Abriu o app'}else{a=o.replace(/^Entrou em\s*/,'');d='Entrou no menu'}}
+  else if(x.tp==='viu'){const p=o.split(' › ');v='Abriu tela';a=(p.length>1?p[1]:p[0]).replace(/^[^\wÀ-ú]+/,'').trim()||p[0];d=o}
+  else if((m=o.match(/^(Incluiu|Alterou|Excluiu)\s+(.*)$/))){v=m[1];const r=m[2],as=ASSUNTOS.find(n=>r.startsWith(n+' ')||r===n)||r.split(/[ —]/)[0];a=as;d=r.slice(as.length).replace(/^\s+/,'')}
+  else if((m=o.match(/^(Editou|Apagou) trato\s*(.*)$/))){v=m[1];a='Trato';d='Trato '+m[2]}
+  else if(/^Trato\s/.test(o)){v='Lançou';a='Trato';d=o}
+  else if(/^Previsto/.test(o)){v='Alterou';a='Previsto';d=o.replace(/^Previsto\s*—\s*/,'')}
+  else {v='Alterou';a='Outros'}
+  return {v,a:a||'Outros',d}}
+const LG_COR={Incluiu:'#2e7d32',Lançou:'#2e7d32',Alterou:'#c25b00',Editou:'#c25b00',Excluiu:'#c62828',Apagou:'#c62828','Abriu tela':'#5c6770',Acesso:'#1565c0'};
+const TP_NM={alterou:'Alterações',viu:'Telas vistas',acesso:'Acessos'};
+const mesNm=k=>{const [y,m]=k.split('-');return ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][+m-1]+'/'+y};
+const kDia=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dBr=k=>k.split('-').reverse().join('/');
+async function lgCarregar(forca){if(LG.carr)return;if(!forca&&LG.d&&Date.now()-LG.ts<60000)return;LG.carr=true;LG.erro='';
+  try{await logEnviar();const r=await fetch(apiUrl()+'?acao=log',{cache:'no-store'});const j=await r.json();if(!j||!j.ok)throw new Error((j&&j.erro)||'erro');
+    const nomes={};lista().forEach(u=>{nomes[u.c]={p:u.pessoa,t:u.tipo}});
+    LG.d=(j.itens||[]).map(x=>{const n=nomes[x.ap]||{};return Object.assign({t:+x.t,tp:x.tp,o:x.o,ap:String(x.ap||''),pe:n.p||x.pe||'(sem nome)',tipoAp:n.t||''},lgParse(x))}).sort((a,b)=>b.t-a.t);LG.ts=Date.now();}
+  catch(e){LG.erro='Não foi possível buscar o log na nuvem. Verifique a internet e toque em Atualizar.';}
+  finally{LG.carr=false;try{if(GT&&GT.cfgSel==='logs')gRenderManter()}catch(e){}}}
+function lgFiltra(sem){const f=LG.f,q=f.q.trim().toLowerCase();return (LG.d||[]).filter(x=>{const dk=kDia(x.t);
+  return (sem==='mes'||!f.mes||dk.slice(0,7)===f.mes)&&(sem==='dia'||!f.dia||dk===f.dia)&&(sem==='pe'||!f.pe||x.pe===f.pe)&&(sem==='ap'||!f.ap||x.ap===f.ap)&&(sem==='tp'||!f.tp||x.tp===f.tp)&&(sem==='as'||!f.as||x.a===f.as)&&(!q||(x.o+' '+x.pe+' '+x.ap+' '+x.a).toLowerCase().includes(q))})}
+const lgSel=(k,nm,ops)=>`<select data-lg="${k}" aria-label="${nm}"><option value="">${nm}</option>${ops.map(([v,t])=>`<option value="${esc(v)}"${LG.f[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+const uniq=a=>[...new Set(a)];
+window.usuLogHTML=function(){lgCarregar(false);const f=LG.f;
+  const top=`<section class="panel gCfgP lgP"><h2>📜 Log de usuários</h2>
+    <style>.lgP .lgFil{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:6px 0}.lgP .lgFil>*{width:100%;box-sizing:border-box;margin:0!important}.lgP .lgFil input{grid-column:1/-1;height:42px;padding:0 12px;border:1.5px solid #cfd8c4;border-radius:10px;font-size:1rem}
+      .lgCab{background:#13233b;color:#fff;border-radius:12px 12px 0 0;padding:12px 14px;border-bottom:4px solid #a8c21a;margin-top:8px}.lgCab b{font-size:1.15rem;display:block}.lgCab small{color:#c8dd1e;font-weight:700}
+      .lgTab{width:100%;border-collapse:collapse;font-size:.9rem}.lgTab th{text-align:left;font-size:.72rem;letter-spacing:.06em;color:#5c6770;padding:8px 6px;border-bottom:3px solid #dfe5ea;text-transform:uppercase}
+      .lgTab th,.lgTab td{text-align:left!important}.lgTab td{padding:8px 6px;border-bottom:1px solid #e6ebef;vertical-align:top}.lgTab td.q b{display:block;white-space:nowrap}.lgTab td.q small{color:#5c6770;display:block}
+      .lgTab td.o b{display:block}.lgTab td.o em{font-style:normal;font-weight:800;font-size:.85rem}.lgTab td.d{word-break:break-word;color:#1d2b3a}.lgTab tr.viu td.d{color:#5c6770}
+      .lgMais{margin:10px auto;display:block}.lgBts{display:flex;gap:6px;margin:6px 0}.lgBts .usuMini{width:auto!important;background:#fff;border:1.5px solid #5c6770!important;color:#33475b}.lgBts .usuMini.no{color:#fff!important}.lgP .usuMini{padding:5px 12px!important;min-height:0!important;height:32px;font-size:.82rem!important;border-radius:8px!important;font-weight:800}.lgP .usuMini.no{background:#c62828!important;border-color:#c62828!important}</style>
+    <p class="note">Tudo o que cada aparelho viu e alterou nos últimos 30 dias, do mais recente para o mais antigo. Use os filtros para separar por mês, dia, usuário, aparelho, tipo ou assunto.</p>`;
+  if(!LG.d)return top+(LG.erro?`<p class="note" style="color:#c62828">${esc(LG.erro)}</p><button type="button" data-lgx="atu">⟳ Atualizar</button>`:'<p class="note">Buscando o log na nuvem…</p>')+'</section>';
+  const meses=uniq(lgFiltra('mes').map(x=>kDia(x.t).slice(0,7))).sort().reverse(),dias=uniq(lgFiltra('dia').map(x=>kDia(x.t))).sort().reverse(),
+    pes=uniq(lgFiltra('pe').map(x=>x.pe)).sort((a,b)=>a.localeCompare(b,'pt-BR')),aps=uniq(lgFiltra('ap').map(x=>x.ap+'|'+x.pe+(x.tipoAp?' · '+x.tipoAp:''))).sort((a,b)=>a.split('|')[1].localeCompare(b.split('|')[1],'pt-BR')),
+    tps=uniq(lgFiltra('tp').map(x=>x.tp)),ass=uniq(lgFiltra('as').map(x=>x.a)).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const L=lgFiltra(),nAp=uniq(L.map(x=>x.ap)).length,per=f.dia?dBr(f.dia):f.mes?mesNm(f.mes):'Últimos 30 dias';
+  const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  return top+`<div class="lgFil">${lgSel('mes','Mês',meses.map(m=>[m,mesNm(m)]))}${lgSel('dia','Dia',dias.map(d=>[d,dBr(d)]))}${lgSel('pe','Usuário',pes.map(p=>[p,p]))}${lgSel('ap','Aparelho',aps.map(a=>{const [c,r]=a.split('|');return [c,r+' · '+c]}))}
+      ${lgSel('tp','Tipo',['alterou','viu','acesso'].filter(t=>tps.includes(t)).map(t=>[t,TP_NM[t]]))}${lgSel('as','Assunto',ass.map(a=>[a,a]))}<input type="search" data-lg="q" placeholder="Procurar (curral, lote, texto…)" value="${esc(f.q)}"></div>
+    <div class="row compart fz3 expTopo"><button class="verde" data-lgx="pdf">📄 PDF</button><button class="verde" data-lgx="img">🖼 Foto</button><button class="verde" data-lgx="xls">📊 Excel</button></div>
+    <div class="lgBts"><button type="button" class="usuMini" data-lgx="atu">⟳ Atualizar</button>${Object.values(f).some(Boolean)?'<button type="button" class="usuMini no" data-lgx="limpa">✕ Limpar filtros</button>':''}</div>
+    <div class="lgCab"><b>Log de usuários · ${esc(per)}</b><small>${nf(L.length)} registro${L.length===1?'':'s'} · ${nAp} aparelho${nAp===1?'':'s'}</small></div>
+    ${L.length?`<table class="lgTab"><thead><tr><th>Quando · Quem</th><th>O quê</th><th>Detalhe</th></tr></thead><tbody>${L.slice(0,LG.lim).map(x=>`<tr class="${x.tp}"><td class="q"><b>${dBr(kDia(x.t)).slice(0,6)+dBr(kDia(x.t)).slice(8)} ${hm(x.t)}</b><small>📱 ${esc(x.pe)}${x.tipoAp?' · '+esc(x.tipoAp):''}</small></td>
+      <td class="o"><b>${esc(x.a)}</b><em style="color:${LG_COR[x.v]||'#33475b'}">${esc(x.v)}</em></td><td class="d">${esc(x.d)}</td></tr>`).join('')}</tbody></table>
+      ${L.length>LG.lim?`<button type="button" class="lgMais" data-lgx="mais">Mostrar mais (${nf(L.length-LG.lim)} restantes)</button>`:''}`:'<p class="note">Nenhum registro com esses filtros.</p>'}</section>`};
+function lgExport(o){const L=lgFiltra();if(!L.length)return toast('Nada para mostrar');const f=LG.f,per=f.dia?dBr(f.dia):f.mes?mesNm(f.mes):'Últimos 30 dias';
+  const dh=t=>{const d=new Date(t);return dBr(kDia(t))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  const nome=`Log de usuários ${per}`.replace(/\//g,'-');
+  if(o==='xls')return gExcel(nome,[['Log',['Data e hora','Usuário','Aparelho','Tipo','Assunto','Ação','Detalhe'],L.map(x=>[dh(x.t),x.pe,x.ap+(x.tipoAp?' · '+x.tipoAp:''),TP_NM[x.tp]||x.tp,x.a,x.v,x.d]),[16,22,20,14,20,12,90]]]);
+  window.__expPdf=o==='pdf';
+  enviarImg(`Log de usuários · ${per} · ${L.length} registro(s)`,[{cab:'',cols:[['Data e hora',190,'l'],['Usuário',210,'l'],['Assunto',190,'l'],['Ação',120,'l'],['Detalhe',700,'l']],linhas:L.map(x=>[dh(x.t),x.pe,x.a,x.v,x.d])}],nome)}
+document.addEventListener('change',e=>{const el=e.target.closest('[data-lg]');if(!el||el.dataset.lg==='q')return;LG.f[el.dataset.lg]=el.value;if(el.dataset.lg==='mes'&&LG.f.dia&&!LG.f.dia.startsWith(el.value))LG.f.dia='';LG.lim=200;gRenderManter()});
+let lgQt;document.addEventListener('input',e=>{const el=e.target.closest('[data-lg="q"]');if(!el)return;LG.f.q=el.value;clearTimeout(lgQt);lgQt=setTimeout(()=>{LG.lim=200;gRenderManter()},400)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lgx]');if(!b)return;const a=b.dataset.lgx;
+  if(a==='atu'){LG.d=LG.d;lgCarregar(true);toast('Buscando…');return}
+  if(a==='limpa'){LG.f={mes:'',dia:'',pe:'',ap:'',tp:'',as:'',q:''};gRenderManter();return}
+  if(a==='mais'){LG.lim+=300;gRenderManter();return}
+  lgExport(a)});
 })();
