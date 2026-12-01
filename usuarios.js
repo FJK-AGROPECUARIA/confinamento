@@ -177,11 +177,13 @@ async function lgCarregar(forca){if(LG.carr)return;if(!forca&&LG.d&&Date.now()-L
   finally{LG.carr=false;try{if(GT&&GT.cfgSel==='logs')gRenderManter()}catch(e){}}}
 function lgFiltra(sem){const f=LG.f,q=f.q.trim().toLowerCase();return (LG.d||[]).filter(x=>{const dk=kDia(x.t);
   return (sem==='mes'||!f.mes||dk.slice(0,7)===f.mes)&&(sem==='dia'||!f.dia||dk===f.dia)&&(sem==='pe'||!f.pe||x.pe===f.pe)&&(sem==='ap'||!f.ap||x.ap===f.ap)&&(sem==='tp'||!f.tp||x.tp===f.tp)&&(sem==='as'||!f.as||x.a===f.as)&&(!q||(x.o+' '+x.pe+' '+x.ap+' '+x.a).toLowerCase().includes(q))})}
-const lgSel=(k,nm,ops)=>`<select data-lg="${k}" aria-label="${nm}"><option value="">${nm}</option>${ops.map(([v,t])=>`<option value="${esc(v)}"${LG.f[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+/* filtros no padrão do sistema: nome à esquerda e ◀ caixa ▶ (selSetas, igual aos outros filtros do Tratos) */
+const lgSel=(k,nm,ops)=>{const O=[['','Todos']].concat(ops);if(LG.f[k]&&!O.some(o=>o[0]===LG.f[k]))O.push([LG.f[k],LG.f[k]]);const i=Math.max(0,O.findIndex(o=>o[0]===LG.f[k]));
+  return typeof selSetas==='function'?selSetas(nm,O,i,`data-lgp data-k="${k}" data-n`,`data-lg="${k}"`):`<select data-lg="${k}">${O.map(o=>`<option value="${esc(o[0])}"${i===O.indexOf(o)?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`};
 const uniq=a=>[...new Set(a)];
 window.usuLogHTML=function(){lgCarregar(false);const f=LG.f;
   const top=`<section class="panel gCfgP lgP"><h2>📜 Log de usuários</h2>
-    <style>.lgP .lgFil{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:6px 0}.lgP .lgFil>*{width:100%;box-sizing:border-box;margin:0!important}.lgP .lgFil input{grid-column:1/-1;height:42px;padding:0 12px;border:1.5px solid #cfd8c4;border-radius:10px;font-size:1rem}
+    <style>.lgP .lgFil{display:flex;flex-direction:column;gap:6px;margin:6px 0}.lgP .lgFil>.hNavUm{margin:0!important}.lgP .lgFil input{width:100%;box-sizing:border-box;height:38px;padding:0 12px;border:1.5px solid #cfd8c4;border-radius:10px;font-size:1rem;background:#fff}
       .lgCab{background:#13233b;color:#fff;border-radius:12px 12px 0 0;padding:12px 14px;border-bottom:4px solid #a8c21a;margin-top:8px}.lgCab b{font-size:1.15rem;display:block}.lgCab small{color:#c8dd1e;font-weight:700}
       .lgTab{width:100%;border-collapse:collapse;font-size:.9rem}.lgTab th{text-align:left;font-size:.72rem;letter-spacing:.06em;color:#5c6770;padding:8px 6px;border-bottom:3px solid #dfe5ea;text-transform:uppercase}
       .lgTab th,.lgTab td{text-align:left!important}.lgTab td{padding:8px 6px;border-bottom:1px solid #e6ebef;vertical-align:top}.lgTab td.q b{display:block;white-space:nowrap}.lgTab td.q small{color:#5c6770;display:block}
@@ -210,7 +212,8 @@ function lgExport(o){const L=lgFiltra();if(!L.length)return toast('Nada para mos
   enviarImg(`Log de usuários · ${per} · ${L.length} registro(s)`,[{cab:'',cols:[['Data e hora',190,'l'],['Usuário',210,'l'],['Assunto',190,'l'],['Ação',120,'l'],['Detalhe',700,'l']],linhas:L.map(x=>[dh(x.t),x.pe,x.a,x.v,x.d])}],nome)}
 document.addEventListener('change',e=>{const el=e.target.closest('[data-lg]');if(!el||el.dataset.lg==='q')return;LG.f[el.dataset.lg]=el.value;if(el.dataset.lg==='mes'&&LG.f.dia&&!LG.f.dia.startsWith(el.value))LG.f.dia='';LG.lim=200;gRenderManter()});
 let lgQt;document.addEventListener('input',e=>{const el=e.target.closest('[data-lg="q"]');if(!el)return;LG.f.q=el.value;clearTimeout(lgQt);lgQt=setTimeout(()=>{LG.lim=200;gRenderManter()},400)});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-lgx]');if(!b)return;const a=b.dataset.lgx;
+document.addEventListener('click',e=>{const p=e.target.closest('[data-lgp]');if(p&&!p.disabled){const sl=p.closest('.hNavUm').querySelector('select[data-lg]');if(sl){const ni=Math.max(0,Math.min(sl.options.length-1,sl.selectedIndex+(+p.dataset.n)));if(ni!==sl.selectedIndex){LG.f[sl.dataset.lg]=sl.options[ni].value;if(sl.dataset.lg==='mes'&&LG.f.dia&&!LG.f.dia.startsWith(LG.f.mes))LG.f.dia='';LG.lim=200;gRenderManter()}}return}
+  const b=e.target.closest('[data-lgx]');if(!b)return;const a=b.dataset.lgx;
   if(a==='atu'){LG.d=LG.d;lgCarregar(true);toast('Buscando…');return}
   if(a==='limpa'){LG.f={mes:'',dia:'',pe:'',ap:'',tp:'',as:'',q:''};gRenderManter();return}
   if(a==='mais'){LG.lim+=300;gRenderManter();return}
