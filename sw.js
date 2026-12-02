@@ -24,7 +24,7 @@ self.addEventListener('fetch',e=>{
   // App: sempre tenta a versão mais nova da internet; sem sinal, usa a guardada
   const novo=new Request(req.url,{cache:'no-cache',credentials:'same-origin'});
   e.respondWith(fetch(novo).then(res=>{
-    if(res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put(req,cp));}
+    if(res.ok&&!url.search){const cp=res.clone();caches.open(CACHE).then(c=>c.put(req,cp));} /* conferência de versão (?t=...) não é guardada: não acumula cópias */
     return res;
   }).catch(()=>caches.match(req,{ignoreSearch:true}).then(r=>r||caches.match('./index.html'))));
 });
