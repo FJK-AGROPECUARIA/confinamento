@@ -1391,7 +1391,7 @@ body.naInicio .topoTxt h1{font-size:clamp(16px,5vw,28px)!important}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='481';
+const APP_VERSAO='482';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -4411,7 +4411,9 @@ setInterval(()=>{if(!(modoVer&&navigator.onLine&&document.visibilityState==='vis
   const iv=avAlguemTrabalhando()?2000:5000;if(Date.now()-avUltBusca>=iv-200){avUltBusca=Date.now();puxarAoVivo();}},1000);
 Promise.resolve(iniciar()).catch(()=>{})
   /* espera a página terminar de carregar (automacao.js) antes de reabrir a tela: senão o Fornecer abria vazio às vezes */
-  .then(()=>new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>r(),{once:true}):r())).then(()=>{
+  .then(()=>new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>r(),{once:true}):r()))
+  /* espera os dados da gestão saírem do IndexedDB (no máximo 3 s) antes de reabrir a tela */
+  .then(()=>Promise.race([typeof G_PRONTO!=='undefined'?G_PRONTO:null,new Promise(r=>setTimeout(r,3000))]).catch(()=>{})).then(()=>{
   // voltou de uma atualização: abre de novo onde estava
   try{const vp=sessionStorage.getItem('voltarPara');sessionStorage.removeItem('voltarPara');
     let t=null;try{t=JSON.parse(sessionStorage.getItem('telaApp')||'null');}catch(e){}

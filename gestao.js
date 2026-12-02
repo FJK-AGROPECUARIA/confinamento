@@ -6,9 +6,32 @@
    ===================================================================================== */
 const GK='confinamento-gestao-v1';
 let G={it:{},pend:[]};
+/* Os dados da gestão ficam no IndexedDB (espaço grande do aparelho). O localStorage (5 MB) é dividido com os outros apps FJK
+   do mesmo endereço e enchia; agora fica só como reserva, se o IndexedDB falhar.
+   Ao abrir: lê o que estiver no localStorage (versão antiga) e junta com o do IndexedDB, item a item, valendo o mais novo
+   (mesma regra da nuvem: ts maior vence); a lista de pendentes de envio é a soma das duas, para nada deixar de subir. */
+const GDB=(()=>{let p=null;const abrir=()=>p||(p=new Promise((ok,no)=>{try{const r=indexedDB.open('fjk_tratos',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('bloqueado'));}catch(e){no(e);}}));
+  const tx=(m,f)=>abrir().then(db=>new Promise((ok,no)=>{const t=db.transaction('kv',m);const rq=f(t.objectStore('kv'));t.oncomplete=()=>ok(rq&&rq.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);}));
+  /* se o IndexedDB travar (acontece em alguns aparelhos), em 4 s desiste e usa o localStorage */
+  const lim=pr=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error('demorou')),4000))]);
+  return {get:k=>lim(tx('readonly',st=>st.get(k))),put:(k,v)=>lim(tx('readwrite',st=>st.put(v,k)))};})();
 function gLoad(){try{const x=JSON.parse(localStorage.getItem(GK));if(x&&x.it)G=x;}catch(e){}G.it=G.it||{};G.pend=G.pend||[];}
-function gSave(){try{localStorage.setItem(GK,JSON.stringify(G));}catch(e){toast('Memória do celular cheia');}}
+let gProntoIdb=false,gSalvarDepois=false;
+/* só grava depois de ler o IndexedDB (senão uma gravação parcial no início poderia sobrescrever os dados guardados) */
+function gSave(){if(!gProntoIdb){gSalvarDepois=true;return;}const v=JSON.stringify(G);
+  GDB.put(GK,v).then(()=>{try{localStorage.removeItem(GK);}catch(e){}})
+    .catch(()=>{try{localStorage.setItem(GK,v);}catch(e){toast('Memória do celular cheia');}});}
+function gJuntar(x){if(!x||!x.it)return false;let mud=false;
+  for(const u in x.it){const a=G.it[u],b=x.it[u];if(!b)continue;if(!a||(+b.ts||0)>(+a.ts||0)){G.it[u]=b;mud=true;}}
+  for(const u of (x.pend||[]))if(!G.pend.includes(u)){G.pend.push(u);mud=true;}
+  return mud;}
 gLoad();
+const G_PRONTO=GDB.get(GK).then(v=>{let x=null;try{x=v?JSON.parse(v):null;}catch(e){}
+    const tinhaLS=(()=>{try{return localStorage.getItem(GK)!=null;}catch(e){return false;}})();
+    const mud=gJuntar(x);gProntoIdb=true;
+    if(mud||tinhaLS||gSalvarDepois)gSave();   // grava a junção no IndexedDB e libera o localStorage
+    if(mud){try{ENT_C=null;APC=null;PM_C=null;}catch(e){}try{if(!$('viewGest').hidden&&!gEditando())gRenderManter();}catch(e){}}
+  }).catch(()=>{gProntoIdb=true;if(gSalvarDepois)gSave();});
 
 /* ---------- utilidades ---------- */
 const gNum=v=>{if(v==null)return NaN;let s=String(v).trim().replace(/\s/g,'').replace(/^R\$/i,'').replace(/%$/,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s);};
