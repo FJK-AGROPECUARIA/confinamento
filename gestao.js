@@ -2031,7 +2031,7 @@ function tCocho(t){
        Assim a nota 0 = mesmo % IMS (o kg sobe um pouco porque o gado ganhou peso) e as notas ±% mexem no % IMS. Sem dados para o % → mesma matéria seca (fator de MS). */
     let msFator=1;{const dB_=bm==='kg'?null:bm==='dia'&&bs?bs.d:dBase,real=bm!=='prev';
       const biB=dB_&&real?histCur(c,dB_,dia).bi:null,biH=dB_?baseIms(c,dia):null,fI=biB>0&&biH>0?biH/biB:NaN;
-      if(base&&ok(fI)&&Math.abs(fI-1)>0.0005){base=Math.round(base*fI);msFator=fI;orig+=` · mesmo % IMS (${pc(base/biH,2)}) com o peso de hoje`;}
+      if(base&&ok(fI)&&Math.abs(fI-1)>0.0005){base=base*fI;msFator=fI;   /* sem arredondar a base: só o kg final é arredondado → a nota dá a % exata (−3% = −3,0%) */orig+=` · mesmo % IMS (${pc(base/biH,2)}) com o peso de hoje`;}
       else if(base&&!ok(fI)){const fx=dB_?fatorMS(c,dB_,dia):1;if(ok(fx)&&Math.abs(fx-1)>0.0005){const a=msRacCurral(c,dB_),b=msRacCurral(c,dia);base=Math.round(base*fx);msFator=fx;orig+=` · ajustado pela MS da ração ${pc(a,1)} → ${pc(b,1)}`;}}}
     const chips=[1,2,3].map(i=>{const d=somaDias(dia,-i),v=hC(d).kg;return `<button type="button" class="mini${bm==='dia'&&bs&&bs.d===d?' sel':''}" data-g="baseDia" data-c="${esc(c)}" data-d="${d}"${v?'':' disabled'}>${diaBR(d).slice(0,5)}<small>${v?nf(v)+' kg':'sem trato'}</small></button>`;}).join('');
     const opB=(m,txt)=>`<button type="button" class="gBaseBt${bm===m?' sel':''}" data-g="baseM" data-c="${esc(c)}" data-m="${m}">${txt}</button>`;
