@@ -2076,7 +2076,7 @@ function tCocho(t){
       const ims0=(()=>{const h=hC(somaDias(ds[0],-1));return h.kg&&h.bi?h.kg/h.bi:NaN;})();
       const r2=v=>Math.round(v*100)/100;   /* compara a % IMS como aparece na tela (2 casas): 2,75% → 2,75% = 0% */
       D.forEach((x,i)=>{const a=i?D[i-1].ims:ims0;x.var=x.kg&&ok(x.ims)&&ok(a)&&a>0?(r2(x.ims)/r2(a)-1)*100:NaN;});
-      const varTxt=v=>ok(v)?`<i class="gCoG7Var ${v>0.05?'up':v<-0.05?'dn':'eq'}">${v>0.05?'▲ +':v<-0.05?'▼ ':'= '}${String(Math.abs(v)<0.05?0:v.toFixed(1)).replace('.',',').replace(/^0$/,'0,0')}%</i>`:'';
+      const varTxt=v=>!ok(v)?'':Math.abs(v)<0.05?'<i class="gCoG7Var eq">0%</i>':`<i class="gCoG7Var ${v>0?'up':'dn'}">${v>0?'▲ +':'▼ '}${v.toFixed(1).replace('.',',')}%</i>`;
       const alt=x=>ok(x.ims)&&imMax>0?(imMax>imMin?Math.round(55+(x.ims-imMin)/(imMax-imMin)*45):100):Math.max(55,Math.round(x.kg/mx*100));
       return `<div class="gCoG7"><div class="gCoG7Tit">Últimos 7 dias · kg e % IMS</div><div class="gCoG7Bars" style="padding-top:${(()=>{   /* só o espaço que o ▲/▼ e o "previsto" da barra mais alta precisam (área de 175px) */
           let p=2;D.forEach(x=>{if(!x.kg)return;const fol=(100-alt(x))/100*175,need=(ok(x.var)?14:0)+(x.prev?13:0);p=Math.max(p,need-fol+2);});return Math.round(p);})()}px!important">${D.map(x=>{const h=x.kg?alt(x):0,cl=x.nota==null?'':x.nota>0?' pos':x.nota<0?' neg':' zero';
