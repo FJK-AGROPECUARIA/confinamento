@@ -2064,7 +2064,9 @@ function tCocho(t){
     const graf7=grOn?(()=>{
       /* já tem a leitura do dia da tela: ele entra como último dia, com o PREVISTO (kg da leitura); depois que o dia acaba, passa a mostrar o realizado */
       /* nota marcada agora (ainda sem salvar) já mostra o previsto do dia; mudou a nota, a barra azul acompanha */
-      const ltD=sel&&(sel.n!=null||sel.ims>0)&&ok(kg)&&kg>0?{novo:kg,nota:sel.n,ims:sel.ims>0?+sel.ims:null}:lt&&!lt.del?lt:null,comHj=!!ltD,ds=[];for(let i=comHj?6:7;i>=(comHj?0:1);i--)ds.push(somaDias(dia,-i));
+      /* % IMS do previsto pela nota = % IMS da base × (1 + %nota), sem o arredondamento do kg (curral pequeno: 1 kg pesa mais) */
+      const biHj=baseIms(c,dia),imsNota=cn&&!(sel&&ok(sel.kg))&&base>0&&biHj>0?base*(1+cn.p/100)/biHj:null;
+      const ltD=sel&&(sel.n!=null||sel.ims>0)&&ok(kg)&&kg>0?{novo:kg,nota:sel.n,ims:sel.ims>0?+sel.ims:imsNota}:lt&&!lt.del?lt:null,comHj=!!ltD,ds=[];for(let i=comHj?6:7;i>=(comHj?0:1);i--)ds.push(somaDias(dia,-i));
       const D=ds.map(d=>{const h=hC(d),lx=h.lx,bi=h.bi;
         if(d===dia&&ltD&&dia>=hojeKey()){const kp=+ltD.novo||0;return {d,ms:h.ms,nota:ltD.nota!=null?+ltD.nota:null,kg:kp,ims:ltD.ims>0?+ltD.ims:(kp&&bi?kp/bi:NaN),prev:true};}
         const kgd=h.kg;return {d,ms:h.ms,nota:lx&&lx.nota!=null?+lx.nota:null,kg:kgd,ims:kgd&&bi?kgd/bi:NaN};});
