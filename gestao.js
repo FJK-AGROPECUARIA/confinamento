@@ -2057,13 +2057,15 @@ function tCocho(t){
       /* já tem a leitura do dia da tela: ele entra como último dia, com o PREVISTO (kg da leitura); depois que o dia acaba, passa a mostrar o realizado */
       const ltD=lt&&!lt.del?lt:null,comHj=!!ltD,ds=[];for(let i=comHj?6:7;i>=(comHj?0:1);i--)ds.push(somaDias(dia,-i));
       const D=ds.map(d=>{const h=hC(d),lx=h.lx,bi=h.bi;
-        if(d===dia&&ltD&&dia>=hojeKey()){const kp=+ltD.novo||0;return {d,nota:ltD.nota!=null?+ltD.nota:null,kg:kp,ims:ltD.ims>0?+ltD.ims:(kp&&bi?kp/bi:NaN),prev:true};}
-        const kgd=h.kg;return {d,nota:lx&&lx.nota!=null?+lx.nota:null,kg:kgd,ims:kgd&&bi?kgd/bi:NaN};});
+        if(d===dia&&ltD&&dia>=hojeKey()){const kp=+ltD.novo||0;return {d,ms:h.ms,nota:ltD.nota!=null?+ltD.nota:null,kg:kp,ims:ltD.ims>0?+ltD.ims:(kp&&bi?kp/bi:NaN),prev:true};}
+        const kgd=h.kg;return {d,ms:h.ms,nota:lx&&lx.nota!=null?+lx.nota:null,kg:kgd,ims:kgd&&bi?kgd/bi:NaN};});
       /* altura da barra = % IMS (progressão da matéria seca), não o kg: menor % do período = 45%, maior = 100% */
       const IM=D.filter(x=>x.kg&&ok(x.ims)).map(x=>x.ims),imMin=IM.length?Math.min(...IM):0,imMax=IM.length?Math.max(...IM):0,mx=Math.max(1,...D.map(x=>x.kg));
       /* variação do consumo de MS de um dia para o outro (relativa, como os botões +3%/+6%): a 1ª barra compara com o dia anterior a ela */
-      const ims0=(()=>{const h=hC(somaDias(ds[0],-1));return h.kg&&h.bi?h.kg/h.bi:NaN;})();
-      D.forEach((x,i)=>{const a=i?D[i-1].ims:ims0;x.var=x.kg&&ok(x.ims)&&ok(a)&&a>0?(x.ims/a-1)*100:NaN;});
+      /* variação = consumo de MATÉRIA SECA em kg (kg do trato × MS da dieta), não a % IMS: mesmo kg e mesma MS = 0% (a % IMS cai sozinha porque o peso projetado sobe) */
+      const kms=(kg,ms)=>kg>0?kg*(ok(+ms)&&+ms>0?+ms:100)/100:NaN;
+      const kms0=(()=>{const h=hC(somaDias(ds[0],-1));return kms(h.kg,h.ms);})();
+      D.forEach((x,i)=>{x.kms=kms(x.kg,x.ms);const a=i?D[i-1].kms:kms0;x.var=ok(x.kms)&&ok(a)&&a>0?(x.kms/a-1)*100:NaN;});
       const varTxt=v=>ok(v)?`<i class="gCoG7Var ${v>0.05?'up':v<-0.05?'dn':'eq'}">${v>0.05?'▲ +':v<-0.05?'▼ ':'= '}${String(Math.abs(v)<0.05?0:v.toFixed(1)).replace('.',',').replace(/^0$/,'0,0')}%</i>`:'';
       const alt=x=>ok(x.ims)&&imMax>0?(imMax>imMin?Math.round(55+(x.ims-imMin)/(imMax-imMin)*45):100):Math.max(55,Math.round(x.kg/mx*100));
       return `<div class="gCoG7"><div class="gCoG7Tit">Últimos 7 dias · kg e % IMS</div><div class="gCoG7Bars" style="padding-top:${(()=>{   /* só o espaço que o ▲/▼ e o "previsto" da barra mais alta precisam (área de 175px) */
