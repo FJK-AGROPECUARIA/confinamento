@@ -2038,7 +2038,10 @@ function tCocho(t){
     if(!base&&!bs&&pt){base=pt;orig='previsto atual';}
     if(!base&&!bs){base=Math.round(sugLoteNovo(c,dia));orig=`sugestão ${nf(pvSug(c),1)}% PV`;}
     if(lt0&&!lt0.del&&ok(+lt0.base)&&leitTravada(dia,c)){base=+lt0.base;orig='usada na leitura';}
-    const lt=G.it[idLeit(dia,c)],sel=GT.sel[c]||(lt&&!lt.del?{n:lt.nota,kg:lt.novo,ims:lt.ims}:null);
+    const lt=G.it[idLeit(dia,c)];
+    /* leitura já salva pela nota (sem kg digitado à mão): recalcula o kg com a base de agora (mesmo % IMS com o peso de hoje) em vez de repetir o kg antigo */
+    const ltAuto=lt&&!lt.del&&lt.nota!=null&&!(+lt.ims>0)&&!lt.semTrato&&!(Array.isArray(lt.split)&&lt.split.length)&&(!lt.baseM||lt.baseM==='ontem'||lt.baseM==='dia')&&!leitTravada(dia,c)&&ok(+lt.base)&&+lt.base>0&&Math.abs(+lt.novo-(+lt.base)*(1+(+lt.pct||0)/100))<=10;
+    const sel=GT.sel[c]||(lt&&!lt.del?(ltAuto?{n:lt.nota}:{n:lt.nota,kg:lt.novo,ims:lt.ims}):null);
     const nota=sel&&sel.n!=null?sel.n:null,cn=notas.find(x=>x.n===nota);
     const sug=cn?arred(base*(1+cn.p/100),cfg.arred):null,kg=sel&&ok(sel.kg)?sel.kg:sug;
     const ant=[3,2,1].map(i=>{const x=hC(somaDias(dia,-i)).lx;return x?notaLt(x):'·';}).join('  ');
