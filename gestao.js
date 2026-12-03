@@ -2312,8 +2312,8 @@ async function saltosPer(o,ini,fim){const {L}=saltosDados(ini,fim);if(!L.length)
   const blob=await desenharTabela(secs,`FJK - Saltos da balança - ${rot}`);
   if(o==='pdf')return compartilharArquivo(await pngsParaPdf([blob]),nome+'.pdf','application/pdf');return compartilharVarios([blob],[nome+'.png']);}
 window.confBalPer=confBalPer;window.saltosPer=saltosPer;window.confResumoPer=confResumoPer;
-/* arredonda pelo kg inteiro: com 5 kg → final 1,2→0 · 3,4→5 · 6,7→5 · 8,9→10 (o múltiplo de 5 mais próximo) */
-const arred=(v,a)=>{const k=Math.round(v);return a>0?Math.round(k/a)*a:k;};
+/* arredonda SEMPRE PARA CIMA pelo kg inteiro: com 5 kg → 411…414 = 415 · 416…419 = 420 (410 e 415 ficam) */
+const arred=(v,a)=>{const k=Math.round(v);return a>0?Math.ceil(k/a)*a:k;};
 /* % de MS da ração do curral num dia (média pelas cabeças, com a MS dos insumos que valia naquele dia) */
 function msRacCurral(c,dia){let w=0,t=0;gTodos('lote').forEach(l=>{if(curralEm(l,dia)!==c)return;const cb=cabPres(l,dia);if(!(cb>0))return;const r=racaoEm(l,dia),cp=r&&compRacao(r,dia);if(cp&&cp.ms>0){w+=cb;t+=cb*cp.ms;}});return w?t/w:NaN;}
 /* quanto a matéria natural muda para dar a mesma matéria seca: MS do dia da base ÷ MS do dia da leitura */

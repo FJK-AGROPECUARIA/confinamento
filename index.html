@@ -1404,7 +1404,7 @@ html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='505';
+const APP_VERSAO='506';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -1644,7 +1644,7 @@ function tratosPulados(c,dia,ks){const P=[];try{if(!ks||ks.length<2)return P;con
   ks.forEach(k=>{if(k===ult||regs.some(r=>+r.trato===k&&r.curral===c))return;const dep=regs.filter(r=>+r.trato>k&&linhaDe(r.curral)===loc);
     if(dep.length)P.push({k,dono:dep.reduce((a,r)=>(+r.ts||0)<(+a.ts||0)?r:a)});});}catch(e){}return P;}
 const regDesteAparelho=r=>!!(r&&S&&S.aparelho&&String(r.uid||'').startsWith(S.aparelho+'-'));
-function arredPrev(v){let a=gOk()&&typeof gCfg==='function'?+gCfg().arred:10;if(!(a>0))a=10;return Math.round(Math.round(v)/a)*a;}
+function arredPrev(v){let a=gOk()&&typeof gCfg==='function'?+gCfg().arred:10;if(!(a>0))a=10;return Math.ceil(Math.round(v)/a)*a;}
 /* divide o total do curral nos tratos pela % configurada; o último trato fica com a sobra do arredondamento */
 /* tudo em dezena (ou no arredondamento do Config.): unidade 1–4 desce, 5–9 sobe; o total também, então a soma dos tratos fecha certinho */
 function distribuir(c,total,n,obj){obj=obj||S.prev;if(obj===S.prev&&S.prevOrig&&S.prevOrig.v){delete S.prevOrig.v[c];delete S.prevOrig.set[c];}n=n||nTratos(c,obj);const pc=divisao(n);let resto=Math.max(0,arredPrev(total||0));
