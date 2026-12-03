@@ -2027,7 +2027,12 @@ function tCocho(t){
     let dBase=ont;if(!bs&&!ontem){for(let i=2;i<=30;i++){const d=somaDias(dia,-i),v=hC(d).kg;if(v){base=v;dBase=d;orig=`realizado de ${diaBR(d).slice(0,5)}, último dia com trato`;break;}}}
     const bm=bs?bs.m:'ontem';
     /* MS da ração mudou entre o dia da base e o dia da leitura: a base (kg de matéria natural) é convertida para dar a mesma matéria seca */
-    let msFator=1;{const dB_=bm==='kg'?null:bm==='dia'&&bs?bs.d:dBase,fx=dB_?fatorMS(c,dB_,dia):1;if(base&&ok(fx)&&Math.abs(fx-1)>0.0005){const a=msRacCurral(c,dB_),b=msRacCurral(c,dia);base=Math.round(base*fx);msFator=fx;orig+=` · ajustado pela MS da ração ${pc(a,1)} → ${pc(b,1)}`;}}
+    /* base de um dia real (ontem ou data escolhida): mantém o MESMO % IMS daquele dia com os animais de hoje — peso projetado, cabeças e MS da ração de hoje.
+       Assim a nota 0 = mesmo % IMS (o kg sobe um pouco porque o gado ganhou peso) e as notas ±% mexem no % IMS. Sem dados para o % → mesma matéria seca (fator de MS). */
+    let msFator=1;{const dB_=bm==='kg'?null:bm==='dia'&&bs?bs.d:dBase,real=bm!=='prev';
+      const biB=dB_&&real?histCur(c,dB_,dia).bi:null,biH=dB_?baseIms(c,dia):null,fI=biB>0&&biH>0?biH/biB:NaN;
+      if(base&&ok(fI)&&Math.abs(fI-1)>0.0005){base=Math.round(base*fI);msFator=fI;orig+=` · mesmo % IMS (${pc(base/biH,2)}) com o peso de hoje`;}
+      else if(base&&!ok(fI)){const fx=dB_?fatorMS(c,dB_,dia):1;if(ok(fx)&&Math.abs(fx-1)>0.0005){const a=msRacCurral(c,dB_),b=msRacCurral(c,dia);base=Math.round(base*fx);msFator=fx;orig+=` · ajustado pela MS da ração ${pc(a,1)} → ${pc(b,1)}`;}}}
     const chips=[1,2,3].map(i=>{const d=somaDias(dia,-i),v=hC(d).kg;return `<button type="button" class="mini${bm==='dia'&&bs&&bs.d===d?' sel':''}" data-g="baseDia" data-c="${esc(c)}" data-d="${d}"${v?'':' disabled'}>${diaBR(d).slice(0,5)}<small>${v?nf(v)+' kg':'sem trato'}</small></button>`;}).join('');
     const opB=(m,txt)=>`<button type="button" class="gBaseBt${bm===m?' sel':''}" data-g="baseM" data-c="${esc(c)}" data-m="${m}">${txt}</button>`;
     if(!base&&!bs&&pt){base=pt;orig='previsto atual';}
@@ -2063,9 +2068,9 @@ function tCocho(t){
       const IM=D.filter(x=>x.kg&&ok(x.ims)).map(x=>x.ims),imMin=IM.length?Math.min(...IM):0,imMax=IM.length?Math.max(...IM):0,mx=Math.max(1,...D.map(x=>x.kg));
       /* variação do consumo de MS de um dia para o outro (relativa, como os botões +3%/+6%): a 1ª barra compara com o dia anterior a ela */
       /* variação = consumo de MATÉRIA SECA em kg (kg do trato × MS da dieta), não a % IMS: mesmo kg e mesma MS = 0% (a % IMS cai sozinha porque o peso projetado sobe) */
-      const kms=(kg,ms)=>kg>0?kg*(ok(+ms)&&+ms>0?+ms:100)/100:NaN;
-      const kms0=(()=>{const h=hC(somaDias(ds[0],-1));return kms(h.kg,h.ms);})();
-      D.forEach((x,i)=>{x.kms=kms(x.kg,x.ms);const a=i?D[i-1].kms:kms0;x.var=ok(x.kms)&&ok(a)&&a>0?(x.kms/a-1)*100:NaN;});
+      /* variação do % IMS de um dia para o outro (com a nota 0 o % IMS se mantém → 0%) */
+      const ims0=(()=>{const h=hC(somaDias(ds[0],-1));return h.kg&&h.bi?h.kg/h.bi:NaN;})();
+      D.forEach((x,i)=>{const a=i?D[i-1].ims:ims0;x.var=x.kg&&ok(x.ims)&&ok(a)&&a>0?(x.ims/a-1)*100:NaN;});
       const varTxt=v=>ok(v)?`<i class="gCoG7Var ${v>0.05?'up':v<-0.05?'dn':'eq'}">${v>0.05?'▲ +':v<-0.05?'▼ ':'= '}${String(Math.abs(v)<0.05?0:v.toFixed(1)).replace('.',',').replace(/^0$/,'0,0')}%</i>`:'';
       const alt=x=>ok(x.ims)&&imMax>0?(imMax>imMin?Math.round(55+(x.ims-imMin)/(imMax-imMin)*45):100):Math.max(55,Math.round(x.kg/mx*100));
       return `<div class="gCoG7"><div class="gCoG7Tit">Últimos 7 dias · kg e % IMS</div><div class="gCoG7Bars" style="padding-top:${(()=>{   /* só o espaço que o ▲/▼ e o "previsto" da barra mais alta precisam (área de 175px) */
