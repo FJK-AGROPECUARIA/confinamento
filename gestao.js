@@ -2059,8 +2059,10 @@ function tCocho(t){
       const D=ds.map(d=>{const h=hC(d),lx=h.lx,bi=h.bi;
         if(d===dia&&ltD&&dia>=hojeKey()){const kp=+ltD.novo||0;return {d,nota:ltD.nota!=null?+ltD.nota:null,kg:kp,ims:ltD.ims>0?+ltD.ims:(kp&&bi?kp/bi:NaN),prev:true};}
         const kgd=h.kg;return {d,nota:lx&&lx.nota!=null?+lx.nota:null,kg:kgd,ims:kgd&&bi?kgd/bi:NaN};});
-      const mx=Math.max(1,...D.map(x=>x.kg));
-      return `<div class="gCoG7"><div class="gCoG7Tit">Últimos 7 dias · kg e % IMS</div><div class="gCoG7Bars">${D.map(x=>{const h=x.kg?Math.max(48,Math.round(x.kg/mx*100)):0,cl=x.nota==null?'':x.nota>0?' pos':x.nota<0?' neg':' zero';
+      /* altura da barra = % IMS (progressão da matéria seca), não o kg: menor % do período = 45%, maior = 100% */
+      const IM=D.filter(x=>x.kg&&ok(x.ims)).map(x=>x.ims),imMin=IM.length?Math.min(...IM):0,imMax=IM.length?Math.max(...IM):0,mx=Math.max(1,...D.map(x=>x.kg));
+      const alt=x=>ok(x.ims)&&imMax>0?(imMax>imMin?Math.round(45+(x.ims-imMin)/(imMax-imMin)*55):100):Math.max(45,Math.round(x.kg/mx*100));
+      return `<div class="gCoG7"><div class="gCoG7Tit">Últimos 7 dias · kg e % IMS</div><div class="gCoG7Bars">${D.map(x=>{const h=x.kg?alt(x):0,cl=x.nota==null?'':x.nota>0?' pos':x.nota<0?' neg':' zero';
         const rp=podeRep&&x.kg&&!x.prev&&x.d!==dia;   /* tocar na barra repete a matéria seca daquele dia (igual aos 3 quadradinhos) */
         return `<div class="gCoG7Col${rp?' rep':''}${repD===x.d?' sel':''}"${rp?` data-g="repDia" data-c="${esc(c)}" data-d="${x.d}" role="button"`:''}><div class="gCoG7Area">${x.prev?`<small class="gCoG7Pv" style="bottom:calc(${x.kg?h:100}% + 2px)">previsto</small>`:''}<div class="gCoG7Bar${x.kg?'':' vazio'}${x.prev?' gCoG7Prev':''}" style="height:${x.kg?h:100}%">${x.kg?`<b class="gCoG7Nt">${ok(x.ims)?pc(x.ims,2):'—'}</b><span>${nf(x.kg)}</span><em>kg</em>`:'<span>sem<br>trato</span>'}</div></div><small>${diaBR(x.d).slice(0,5)}</small></div>`;}).join('')}</div>
         </div>`;})():'';
