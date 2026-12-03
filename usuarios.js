@@ -31,7 +31,7 @@ function aplicar(){try{const ac=meuAcesso(),ini=document.getElementById('inicio'
   const algum=MENUS.some(([k])=>ac[k]);let box=document.getElementById('usuSemAcesso');
   const ident=S&&S.apInfo&&S.apInfo.pessoa;
   if(!algum&&ident){if(!box){box=document.createElement('div');box.id='usuSemAcesso';box.style.cssText='background:#fff4e5;border:2px solid #f0b46a;color:#8a4b00;border-radius:14px;padding:16px;text-align:center;display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box';ini.appendChild(box)}
-    box.innerHTML=`<b style="font-size:1.15rem">🔒 Aguardando liberação do acesso</b><span>Este aparelho (${esc(S.apInfo.tipo||'')} · ${esc(S.apInfo.pessoa)}) ainda não foi liberado. Peça ao responsável para liberar em Gestão › Configurações › Usuários.</span><button type="button" data-u="verAcesso" style="padding:12px;border-radius:12px">⟳ Verificar de novo</button>`}
+    box.innerHTML=`<b style="font-size:1.15rem">🔒 Aguardando liberação do acesso</b><span>Este aparelho (${esc(S.apInfo.tipo||'')} · ${esc(S.apInfo.pessoa)}) ainda não foi liberado. Peça ao responsável para liberar em Gestão › Configurações › Usuários.</span><button type="button" data-u="verAcesso" style="padding:12px;border-radius:12px">⟳ Verificar de novo</button><button type="button" data-u="solNovo" style="padding:12px;border-radius:12px;background:#2e7d32;color:#fff;border:0;font-weight:700">📨 Solicitar acesso de novo</button>`}
   else if(box)box.remove();
   /* se perdeu o acesso ao menu em que está, volta para o início */
   if(!document.body.classList.contains('naInicio')){const b=document.body.classList;const m=b.contains('somenteVer')?'ver':b.contains('modoGest')?'gest':b.contains('modoTrato')?'exec':null;if(m&&!ac[m]&&typeof voltarInicio==='function')voltarInicio()}
@@ -135,6 +135,7 @@ window.usuCfgHTML=function(){const L=lista();
 function grava(c,menus){const old=G.it['acc-'+c]||{};gPut(Object.assign({},old,{uid:'acc-'+c,tipo:'acesso',aparelho:c,menus,por:(S&&S.apInfo&&S.apInfo.pessoa)||'',del:0}));
   try{gRenderManter()}catch(e){try{gRender()}catch(e2){}}aplicar()}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-u]');if(!b)return;const a=b.dataset.u;
+  if(a==='solNovo'){/* v515: pedir o acesso de novo (solicitação não aceita): pergunta o nome e o tipo e envia outra vez */const ant=S.apInfo;S.apInfo=null;if(typeof save==='function')save();setTimeout(()=>{if(typeof perguntarAparelho==='function')perguntarAparelho();const f=document.getElementById('apFundo');if(f&&ant){const i=f.querySelector('#apPessoa');if(i)i.value=ant.pessoa||'';const t=f.querySelector(`[data-aptipo="${ant.tipo}"]`);if(t)t.click()}},50);return}
   if(a==='verAcesso'){toast('Verificando…');try{await gSync(true)}catch(x){}aplicar();if(!MENUS.some(([k])=>meuAcesso()[k]))toast('Ainda não liberado');return}
   const c=b.dataset.c,ac=acessoDe(c);
   if(a==='tg'){const k=b.dataset.k;ac[k]=!ac[k];
