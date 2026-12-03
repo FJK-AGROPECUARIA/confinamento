@@ -2043,7 +2043,7 @@ function tCocho(t){
     const ltAuto=lt&&!lt.del&&lt.nota!=null&&!(+lt.ims>0)&&!lt.semTrato&&!(Array.isArray(lt.split)&&lt.split.length)&&(!lt.baseM||lt.baseM==='ontem'||lt.baseM==='dia')&&!leitTravada(dia,c)&&ok(+lt.base)&&+lt.base>0&&Math.abs(+lt.novo-(+lt.base)*(1+(+lt.pct||0)/100))<=10;
     const sel=GT.sel[c]||(lt&&!lt.del?(ltAuto?{n:lt.nota}:{n:lt.nota,kg:lt.novo,ims:lt.ims}):null);
     const nota=sel&&sel.n!=null?sel.n:null,cn=notas.find(x=>x.n===nota);
-    const sug=cn?arred(base*(1+cn.p/100),cfg.arred):null,kg=sel&&ok(sel.kg)?sel.kg:sug;
+    const sug=cn?arred(base*(1+cn.p/100),cfg.arred,cn.p<0?-1:1):null,kg=sel&&ok(sel.kg)?sel.kg:sug;
     const ant=[3,2,1].map(i=>{const x=hC(somaDias(dia,-i)).lx;return x?notaLt(x):'·';}).join('  ');
     const pvT=L.reduce((a,l)=>a+cabPres(l,dia)*pesoEm(l,dia),0),msF=(()=>{let w=0,t=0;L.forEach(l=>{const r=racaoEm(l,dia),cp=r&&compRacao(r,dia);if(cp){w+=cabPres(l,dia);t+=cabPres(l,dia)*cp.ms/100;}});return w?t/w:NaN;})();
     /* IMS de ontem: com a MS e o peso do PRÓPRIO dia de ontem (MS alterada depois do trato só vale a partir do dia seguinte) */
@@ -2312,8 +2312,8 @@ async function saltosPer(o,ini,fim){const {L}=saltosDados(ini,fim);if(!L.length)
   const blob=await desenharTabela(secs,`FJK - Saltos da balança - ${rot}`);
   if(o==='pdf')return compartilharArquivo(await pngsParaPdf([blob]),nome+'.pdf','application/pdf');return compartilharVarios([blob],[nome+'.png']);}
 window.confBalPer=confBalPer;window.saltosPer=saltosPer;window.confResumoPer=confResumoPer;
-/* arredonda SEMPRE PARA CIMA pelo kg inteiro: com 5 kg → 411…414 = 415 · 416…419 = 420 (410 e 415 ficam) */
-const arred=(v,a)=>{const k=Math.round(v);return a>0?Math.ceil(k/a)*a:k;};
+/* arredonda pelo kg inteiro, de 5 em 5: PARA CIMA (411…414 = 415 · 416…419 = 420); com dir<0 (nota negativa) PARA BAIXO (411…414 = 410) */
+const arred=(v,a,dir)=>{const k=Math.round(v);return a>0?(dir<0?Math.floor(k/a):Math.ceil(k/a))*a:k;};
 /* % de MS da ração do curral num dia (média pelas cabeças, com a MS dos insumos que valia naquele dia) */
 function msRacCurral(c,dia){let w=0,t=0;gTodos('lote').forEach(l=>{if(curralEm(l,dia)!==c)return;const cb=cabPres(l,dia);if(!(cb>0))return;const r=racaoEm(l,dia),cp=r&&compRacao(r,dia);if(cp&&cp.ms>0){w+=cb;t+=cb*cp.ms;}});return w?t/w:NaN;}
 /* quanto a matéria natural muda para dar a mesma matéria seca: MS do dia da base ÷ MS do dia da leitura */
