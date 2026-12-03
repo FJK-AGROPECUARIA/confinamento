@@ -2074,7 +2074,8 @@ function tCocho(t){
       /* variação = consumo de MATÉRIA SECA em kg (kg do trato × MS da dieta), não a % IMS: mesmo kg e mesma MS = 0% (a % IMS cai sozinha porque o peso projetado sobe) */
       /* variação do % IMS de um dia para o outro (com a nota 0 o % IMS se mantém → 0%) */
       const ims0=(()=>{const h=hC(somaDias(ds[0],-1));return h.kg&&h.bi?h.kg/h.bi:NaN;})();
-      D.forEach((x,i)=>{const a=i?D[i-1].ims:ims0;x.var=x.kg&&ok(x.ims)&&ok(a)&&a>0?(x.ims/a-1)*100:NaN;});
+      const r2=v=>Math.round(v*100)/100;   /* compara a % IMS como aparece na tela (2 casas): 2,75% → 2,75% = 0% */
+      D.forEach((x,i)=>{const a=i?D[i-1].ims:ims0;x.var=x.kg&&ok(x.ims)&&ok(a)&&a>0?(r2(x.ims)/r2(a)-1)*100:NaN;});
       const varTxt=v=>ok(v)?`<i class="gCoG7Var ${v>0.05?'up':v<-0.05?'dn':'eq'}">${v>0.05?'▲ +':v<-0.05?'▼ ':'= '}${String(Math.abs(v)<0.05?0:v.toFixed(1)).replace('.',',').replace(/^0$/,'0,0')}%</i>`:'';
       const alt=x=>ok(x.ims)&&imMax>0?(imMax>imMin?Math.round(55+(x.ims-imMin)/(imMax-imMin)*45):100):Math.max(55,Math.round(x.kg/mx*100));
       return `<div class="gCoG7"><div class="gCoG7Tit">Últimos 7 dias · kg e % IMS</div><div class="gCoG7Bars" style="padding-top:${(()=>{   /* só o espaço que o ▲/▼ e o "previsto" da barra mais alta precisam (área de 175px) */
