@@ -114,29 +114,43 @@ function vigiaPrev(){try{if(!S||!S.prev)return;const j=JSON.stringify(S.prev);if
   const a=JSON.parse(prevSnap),b=S.prev,mud=[];Object.keys(Object.assign({},a,b)).forEach(t=>{const x=a[t]||{},y=b[t]||{};Object.keys(Object.assign({},x,y)).forEach(c=>{if(x[c]!==y[c])mud.push(`T${t} ${c}: ${x[c]??'—'} → ${y[c]??'—'} kg`)})});
   if(mud.length)logQ('alterou','Previsto — '+mud.slice(0,15).join(' · ')+(mud.length>15?` (+${mud.length-15})`:''));prevSnap=j}catch(e){}}
 window.usuPendentes=()=>{try{return lista().filter(u=>u.pend).length}catch(e){return 0}};
-window.usuCfgHTML=function(){const L=lista();
-  const chip=(u,k,t)=>`<button type="button" data-u="tg" data-c="${esc(u.c)}" data-k="${k}" class="usuChip${u.ac[k]?' on':''}"><span class="usuCk">${u.ac[k]?'✓':''}</span>${t}</button>`;
+/* Usuários em tabela (padrão do app Funcionários): nome + uma coluna por menu; ✏️ Editar libera os quadrados; tocar no nome abre Todos/Nenhum/Excluir */
+const UT={ed:false,ord:{k:'nome',d:1}};
+const UCOLS=[['exec','⚙️','Operacional'],['ver','👁','Visualizar'],['rel','📋','Rel. do dia'],['gest','📊','Gestão']];
+window.usuCfgHTML=function(){let L=lista();const o=UT.ord,ed=UT.ed;
+  const nm=u=>String(u.pessoa||'').toLocaleLowerCase('pt-BR');
+  L=L.slice().sort((a,b)=>{if(o.k==='nome')return nm(a).localeCompare(nm(b),'pt-BR')*o.d||String(a.c).localeCompare(String(b.c));const x=a.ac[o.k]?1:0,y=b.ac[o.k]?1:0;return (x-y)*o.d||nm(a).localeCompare(nm(b),'pt-BR');});
+  const th=(k,t,ic)=>`<th class="${k==='nome'?'':'c'}${o.k===k?' ord':''}" data-u="ord" data-k="${k}" style="cursor:pointer"><span class="sa">${o.k===k?(o.d>0?'▲':'▼'):'⇅'}</span>${ic?ic+'<br>':''}${t}</th>`;
+  const cel=(u,k)=>{const on=!!u.ac[k];return ed?`<td class="c"><button type="button" class="uCk ${on?'on':'off'}" data-u="tg" data-c="${esc(u.c)}" data-k="${k}">${on?'✓':'✕'}</button></td>`:`<td class="c">${on?'<span class="uOn">✓</span>':'<span class="uOff">✕</span>'}</td>`;};
   return `<section class="panel gCfgP"><h2>👤 Usuários</h2>
-    <style>.usuLst{display:flex;flex-direction:column;gap:10px}.usuCard{border:1.5px solid #d5dde3;border-radius:14px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 3px rgba(0,0,0,.05)}.usuCard.pend{background:#fff7ea;border-color:#f0b46a}
-      .usuTop{display:flex;align-items:center;gap:8px}.usuTop b{font-size:1.05rem}.usuTop .usuNm{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.usuInfo{color:#5c6770;font-size:.85rem;margin-top:-4px}
-      .usuPend{background:#f0b46a;color:#5a3000;border-radius:99px;padding:1px 8px;font-size:.75rem;font-weight:800}
-      .usuAcoes{display:flex;gap:6px}.usuMini{padding:5px 12px!important;min-height:0!important;height:32px;font-size:.82rem!important;border-radius:8px!important;font-weight:800;flex:none}
-      .usuMini.ok{background:#1565c0!important;border:1.5px solid #1565c0!important;color:#fff!important}.usuMini.no{background:#c62828!important;border:1.5px solid #c62828!important;color:#fff!important}.usuMini.exc{background:#fff!important;border:1.5px solid #c62828!important;color:#c62828!important}
-      .usuMenus{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}@media(max-width:560px){.usuMenus{grid-template-columns:repeat(2,1fr)}}
-      .usuChip{display:flex;align-items:center;gap:8px;width:100%;height:42px;min-height:0!important;padding:0 10px!important;font-size:.88rem!important;border-radius:10px!important;border:1.5px solid #b9c4cc!important;background:#fff!important;color:#33424d!important;font-weight:700;text-align:left;box-sizing:border-box}
-      .usuCk{width:20px;height:20px;border-radius:5px;border:2px solid #9aa7b1;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;flex:none;background:#fff;color:#2e6b2f}
-      .usuChip.on{background:#2e6b2f!important;border-color:#2e6b2f!important;color:#fff!important}.usuChip.on .usuCk{border-color:#fff;background:#fff}</style>
-    <p class="note">Cada aparelho é identificado no primeiro acesso (tipo e nome). Aparelho novo fica <b>aguardando aprovação</b>, sem nenhum menu, até ser liberado aqui. Toque no menu para liberar ou tirar (verde = liberado). Excluir tira o aparelho da lista: a pessoa terá de se identificar de novo e esperar nova aprovação. O que cada um fez fica em <b>📜 Log de usuários</b>.</p>
-    ${L.length?`<div class="usuLst">${L.map(u=>`<div class="usuCard${u.pend?' pend':''}">
-      <div class="usuTop"><div class="usuNm"><b>${esc(u.pessoa)}</b>${u.pend?'<span class="usuPend">Aguardando aprovação</span>':''}</div>${u.meu?'':`<button type="button" class="usuMini exc" data-u="excluir" data-c="${esc(u.c)}">🗑 Excluir</button>`}</div>
-      <div class="usuInfo">${esc(u.tipo||'Aparelho')} · ${esc(u.c)} · desde ${dt(u.desde)}${u.meu?' · <b>este aparelho</b>':''}</div>
-      <div class="usuAcoes"><button type="button" class="usuMini ok" data-u="todos" data-c="${esc(u.c)}">✓ Todos</button><button type="button" class="usuMini no" data-u="nenhum" data-c="${esc(u.c)}">✕ Nenhum</button></div>
-      <div class="usuMenus">${chip(u,'exec','Operacional')}${chip(u,'ver','Visualizar')}${chip(u,'rel','Relatórios do dia')}${chip(u,'gest','Gestão')}</div></div>`).join('')}</div>`:'<p class="note">Nenhum aparelho identificado ainda.</p>'}</section>`};
+    <style>.tUsu{width:100%;border-collapse:collapse}.tUsu th{font-size:.6rem!important;line-height:1.15;padding:6px 3px;color:#5c6770;border-bottom:3px solid #dfe5ea;vertical-align:bottom}.tUsu th .sa{display:block;font-size:.55rem;color:#9aa4ab}.tUsu th.ord .sa{color:#2e6b2f}
+      .tUsu td{vertical-align:middle;padding:7px 3px;border-bottom:1px solid #e6ebef}.tUsu td.c,.tUsu th.c{text-align:center}.tUsu td.uNome{cursor:pointer;text-align:left}.tUsu td.uNome b{display:block}.tUsu td.uNome small{display:block;color:#5c6770;font-size:.72rem}
+      .tUsu tr.uPendL td{background:#f8c9c9!important}.tUsu td.uNome small.neg{color:#b71c1c;font-weight:700}
+      .uOn{color:#1f8f4e;font-weight:800}.uOff{color:#c62828;font-weight:800}
+      .uCk{width:30px;height:30px;min-height:0!important;border-radius:7px!important;border:2px solid #9aa4ab!important;background:#fff!important;font-weight:800;font-size:1rem!important;padding:0!important;line-height:1;color:#fff}
+      .uCk.on{background:#1f8f4e!important;border-color:#1f8f4e!important;color:#fff!important}.uCk.off{color:#c62828!important;border-color:#e0a3a3!important;background:#fff!important}
+      section.gCfgP button.uEdBt{display:inline-flex!important;width:auto!important;max-width:max-content!important;align-self:flex-start;justify-content:center;padding:7px 18px!important;font-size:.85rem!important;margin:2px 0 8px!important;min-height:0!important}
+      .usuFFundo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}.usuFCx{background:#fff;border-radius:16px;width:100%;max-width:420px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
+      .usuFCx h3{margin:0;color:#2e6b2f}.usuFCx .usuFInf{color:#5c6770;font-size:.85rem}.usuFBts{display:flex;gap:8px;flex-wrap:wrap}.usuFBts button{flex:1;min-height:42px}
+      .usuFBts .az{background:#1565c0!important;border-color:#1565c0!important;color:#fff!important}.usuFBts .vm{background:#c62828!important;border-color:#c62828!important;color:#fff!important}</style>
+    <p class="note">Aparelho novo fica <b>aguardando aprovação</b> (linha vermelha), sem nenhum menu, até ser liberado aqui. Toque em ✏️ Editar e marque os quadrados (verde = liberado). Toque no nome para Todos, Nenhum ou Excluir. O que cada um fez fica em <b>📜 Log de usuários</b>.</p>
+    ${ed?'<button type="button" class="verde uEdBt" data-u="ed">🔒 Concluir edição</button>':'<button type="button" class="amarelo uEdBt" data-u="ed">✏️ Editar</button>'}
+    ${L.length?`<div class="tablebox"><table class="tUsu"><thead><tr>${th('nome','Usuário')}${UCOLS.map(([k,ic,t])=>th(k,t,ic)).join('')}</tr></thead><tbody>
+      ${L.map(u=>`<tr class="${u.pend?'uPendL':''}"><td class="uNome" data-u="ficha" data-c="${esc(u.c)}"><b>${esc(u.pessoa)}</b><small>${esc(u.tipo||'Aparelho')} · ${esc(u.c)}${u.meu?' · este':''}</small>${u.pend?'<small class="neg">Aguardando aprovação</small>':''}</td>${UCOLS.map(([k])=>cel(u,k)).join('')}</tr>`).join('')}
+    </tbody></table></div>`:'<p class="note">Nenhum aparelho identificado ainda.</p>'}</section>`};
+function usuFicha(c){const u=lista().find(x=>x.c===c);if(!u)return;const f=document.createElement('div');f.className='usuFFundo';const ov=document.body.style.overflow;document.body.style.overflow='hidden';
+  f.innerHTML=`<div class="usuFCx"><h3>${esc(u.pessoa)}</h3><div class="usuFInf">${esc(u.tipo||'Aparelho')} · código ${esc(u.c)} · desde ${dt(u.desde)}${u.meu?' · <b>este aparelho</b>':''}${u.pend?' · <b style="color:#b71c1c">aguardando aprovação</b>':''}</div>
+    <div class="usuFBts"><button type="button" class="az" data-u="todos" data-c="${esc(u.c)}">✓ Liberar todos</button><button type="button" class="vm" data-u="nenhum" data-c="${esc(u.c)}">✕ Tirar todos</button></div>
+    <div class="usuFBts">${u.meu?'':`<button type="button" class="vm" data-u="excluir" data-c="${esc(u.c)}">🗑 Excluir</button>`}<button type="button" class="vm" data-uf="x">Fechar</button></div></div>`;
+  const fechar=()=>{f.remove();document.body.style.overflow=ov;};f.addEventListener('click',e=>{if(e.target===f||e.target.closest('[data-uf="x"]')||e.target.closest('[data-u]'))setTimeout(fechar,0);});document.body.appendChild(f);}
 function grava(c,menus){const old=G.it['acc-'+c]||{};gPut(Object.assign({},old,{uid:'acc-'+c,tipo:'acesso',aparelho:c,menus,por:(S&&S.apInfo&&S.apInfo.pessoa)||'',del:0}));
   try{gRenderManter()}catch(e){try{gRender()}catch(e2){}}aplicar()}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-u]');if(!b)return;const a=b.dataset.u;
   if(a==='solNovo'){/* v515: pedir o acesso de novo (solicitação não aceita): pergunta o nome e o tipo e envia outra vez */const ant=S.apInfo;S.apInfo=null;if(typeof save==='function')save();setTimeout(()=>{if(typeof perguntarAparelho==='function')perguntarAparelho();const f=document.getElementById('apFundo');if(f&&ant){const i=f.querySelector('#apPessoa');if(i)i.value=ant.pessoa||'';const t=f.querySelector(`[data-aptipo="${ant.tipo}"]`);if(t)t.click()}},50);return}
   if(a==='verAcesso'){toast('Verificando…');try{await gSync(true)}catch(x){}aplicar();if(!MENUS.some(([k])=>meuAcesso()[k]))toast('Ainda não liberado');return}
+  if(a==='ed'){UT.ed=!UT.ed;try{gRenderManter()}catch(e){gRender()}return}
+  if(a==='ord'){const k=b.dataset.k;UT.ord={k,d:UT.ord.k===k?-UT.ord.d:(k==='nome'?1:-1)};try{gRenderManter()}catch(e){gRender()}return}
+  if(a==='ficha'){usuFicha(b.dataset.c);return}
   const c=b.dataset.c,ac=acessoDe(c);
   if(a==='tg'){const k=b.dataset.k;ac[k]=!ac[k];
     if(S&&c===S.aparelho&&k==='gest'&&!ac[k]){toast('Não dá para tirar a Gestão do próprio aparelho por aqui');return}
