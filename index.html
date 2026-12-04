@@ -1414,7 +1414,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='523';
+const APP_VERSAO='524';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -4781,5 +4781,11 @@ button.xlsAz{background:#1565c0!important;border-color:#1565c0!important;color:#
 <style id="v523-estbt">/* Produtos/Estoque: Insumos, Fornecedores e Relatório com ícone em cima e nome embaixo */
 .gEstBtns button.gBtIc{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;line-height:1.1!important;white-space:normal!important}
 .gEstBtns button.gBtIc>i{font-style:normal;font-size:1.35em;line-height:1;display:block}</style>
+<style id="v524-ms">/* listas de marcar vários (filtros) em todas as telas */
+.uLstCx{position:fixed;z-index:9999;background:#fff;border:2px solid #dfe5ea;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px;max-width:calc(100vw - 16px);max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.uLstMt{display:flex;gap:6px}.uLstMt button{padding:4px 8px!important;font-size:.7rem!important;border:0!important;color:#fff!important;border-radius:7px!important;min-height:0!important;width:auto!important;margin:0!important}.uLstMt .on{background:#1f8f4e!important}.uLstMt .off{background:#c62828!important}
+.uLstOps{display:flex;flex-direction:column;gap:2px}.uLstOps button{display:flex!important;align-items:center;gap:8px;border:0!important;border-radius:8px!important;padding:7px 8px!important;text-align:left;font-size:.88rem!important;background:#fff!important;color:#1d2b22!important;width:100%!important;margin:0!important;min-height:0!important}.uLstOps button.sel{background:#eef5e6!important}
+.uLstOps .ck{width:20px;height:20px;flex:none;border:2px solid #9aa4ab;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;color:#fff}.uLstOps button.sel .ck{background:#1f8f4e;border-color:#1f8f4e}.uLstBusca{min-height:38px;padding:6px 10px}
+.gEstMs{display:flex!important;justify-content:space-between;align-items:center;width:100%!important;margin:0!important;text-align:left;cursor:pointer}.gEstMs>span:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gEstMsSeta{color:#2e6b2f;font-size:.8rem;margin-left:8px}</style>
 </body>
 </html>

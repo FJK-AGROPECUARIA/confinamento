@@ -3477,7 +3477,7 @@ function salvaCfg(){const c=JSON.parse(JSON.stringify(gCfg()));const t=fn('taxa'
 /* =====================================================================================
    EVENTOS
    ===================================================================================== */
-const SO_VER=new Set(['imgVenda','imgEnt','coGraf','msFP','msFLimpa','psP','imgPes','pdfPes','xlsPes','arqSel','arqTodos','arqNenhum','evolExp','arqLimpa','cfgSel','relExp','relSel','relVer','relAbre','relTelaExp','relGrafT','relModoT','grafTodos','relGrafExp','resLocP','relModo','relAtalho','estFilP','estFilLimpa','estIrRel','estVerMov','fornec','pgN','pgP','cfgGrp','perP','cfgAbaP','estInsExp','cbExp','cbRes','cbN','cbSal','cbPer','grafLocP','grafN','cmpModo','lotLocP','hNav','entPer','saiPer','loteTog','lotTodos','curGrp','coLocP','fzLocP','fzFotoVer','fzHN','fzHPdf','fzHImg','resPdf','resImg','resXls','insPdf','insImg','insXls','estPdf','estImg','estXls','estPerE','estOrd','nfVer','fzPdf','fzImgG','fzCur','fzLoc','fzImg','fzXls','fzXlsHist','cfgAba','coLoc','coAbre','coFecha','estPer','evLoc','evolN','imgDia','imgPer','imgComp','imgLote','pdfLote','imgVendas','pdfVendas','xlsVendas','pdfComp','xlsGraf','pdfGraf','racaAdd','racaRm','grafLoc','grafCur','celGraf','imgGraf','filtroLoc','dataPasso','dataHoje','voltar','ir','lote','raiz','compRel','compDia','xlsDia','xlsPer','xlsComp','xlsLote','perAtalho','nota','racAdd','racRm','notaAdd','notaRm','notaPadrao']);
+const SO_VER=new Set(['imgVenda','imgEnt','coGraf','msFP','msFLimpa','psP','imgPes','pdfPes','xlsPes','arqSel','arqTodos','arqNenhum','evolExp','arqLimpa','cfgSel','relExp','relSel','relVer','relAbre','relTelaExp','relGrafT','relModoT','grafTodos','relGrafExp','resLocP','relModo','relAtalho','estFilP','estFilLimpa','estMs','estIrRel','estVerMov','fornec','pgN','pgP','cfgGrp','perP','cfgAbaP','estInsExp','cbExp','cbRes','cbN','cbSal','cbPer','grafLocP','grafN','cmpModo','lotLocP','hNav','entPer','saiPer','loteTog','lotTodos','curGrp','coLocP','fzLocP','fzFotoVer','fzHN','fzHPdf','fzHImg','resPdf','resImg','resXls','insPdf','insImg','insXls','estPdf','estImg','estXls','estPerE','estOrd','nfVer','fzPdf','fzImgG','fzCur','fzLoc','fzImg','fzXls','fzXlsHist','cfgAba','coLoc','coAbre','coFecha','estPer','evLoc','evolN','imgDia','imgPer','imgComp','imgLote','pdfLote','imgVendas','pdfVendas','xlsVendas','pdfComp','xlsGraf','pdfGraf','racaAdd','racaRm','grafLoc','grafCur','celGraf','imgGraf','filtroLoc','dataPasso','dataHoje','voltar','ir','lote','raiz','compRel','compDia','xlsDia','xlsPer','xlsComp','xlsLote','perAtalho','nota','racAdd','racRm','notaAdd','notaRm','notaPadrao']);
 /* ---------- apagar: sempre com senha (1010) e só o que ainda não foi usado ---------- */
 const H_=()=>typeof HIST!=='undefined'?HIST:[];
 function racUsoTxt(id){const r=G.it[id];if(!r)return '';const L=gTodos('lote').filter(l=>(l.rac||[]).some(h=>h.r===id)),B=gTodos('carga').filter(c=>c.racao===id||(r.nome&&c.racNome===r.nome));
@@ -3773,9 +3773,12 @@ $('gBox').addEventListener('click',e=>{
   if(a==='histExp')return histExp(b.dataset.f);
   if(a==='medExp')return medExp(b.dataset.f);
   if(a==='msExp')return msExp(b.dataset.f);
-  if(a==='estFilLimpa'){GT.tipoE=GT.prodE=GT.fornE=GT.obsE='';GT.pgEP=1;return gRender();}
+  if(a==='estFilLimpa'){GT.tipoE=GT.prodE=GT.fornE=GT.obsE='';GT.tipoES=GT.prodES=GT.fornES=null;GT.pgEP=1;return gRender();}
+  if(a==='estMs'&&typeof window.uAbrirLst==='function'){const k=b.dataset.k,ops=estMsOps(k),cur=GT[k];
+    window.uAbrirLst(b,ops,new Set(Array.isArray(cur)?cur:ops.map(o=>o[0])),s=>{GT[k]=s.size===ops.length?null:ops.map(o=>o[0]).filter(v=>s.has(v));GT.pgEP=1;gMinAb.add('estRel');const lst=document.querySelector('.uLstCx');
+      try{gRenderManter()}catch(e){gRender()}const nb=document.querySelector(`[data-g="estMs"][data-k="${k}"]`);if(lst&&nb)lst._alvo=nb;});return;}
   if(a==='estIrRel'){gMinAb.add('estRel');gRender();const el=document.querySelector('.gEstRel');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return;}
-  if(a==='estVerMov'){gMinAb.add('estRel');gPilha.length=0;GT={t:'estoque',prodE:(G.it[id]&&G.it[id].nome)||'',tipoE:'',fornE:''};gRender();setTimeout(()=>{const el=document.querySelector('.gEstRel');if(el)el.scrollIntoView({block:'start'});},60);return;}
+  if(a==='estVerMov'){gMinAb.add('estRel');gPilha.length=0;GT={t:'estoque',prodES:G.it[id]?[id]:null,tipoES:null,fornES:null};gRender();setTimeout(()=>{const el=document.querySelector('.gEstRel');if(el)el.scrollIntoView({block:'start'});},60);return;}
   if(a==='pgN'){const k=b.dataset.k;GT[k+'N']=+b.dataset.v;GT[k+'P']=1;return gRender();}
   if(a==='pgP'){if(b.disabled)return;const k=b.dataset.k,y=window.scrollY;GT[k+'P']=(GT[k+'P']||1)+(+b.dataset.n);gRender();window.scrollTo({top:y});return;}
   if(a==='perP'){GT.pgEP=GT.pgIP=1;const k=b.dataset.k,O=PER_OPS.map(o=>o[0]);let i=Math.max(0,O.indexOf(perNorm(GT[k]==null?30:GT[k])));GT[k]=O[Math.max(0,Math.min(O.length-1,i+(+b.dataset.n)))];return gRender();}
@@ -4658,36 +4661,43 @@ function paginar(L,k){const n=PG_OPS.includes(GT[k+'N'])?GT[k+'N']:20,tp=Math.ma
   return {itens:L.slice((p-1)*n,p*n),sel,nav};}
 /* relatório do Estoque: filtros de período, tipo (entrada/saída), produto e fornecedor */
 const EST_TIPO=[['','Todas'],['ent','Entradas'],['sai','Saídas']];
+/* v524: Tipo, Produto e Fornecedor com várias opções marcadas (Marcar todos / Desmarcar todos), padrão dos outros apps. null = todos */
+const EST_TIPO_M=[['ent','Entradas'],['sai','Saídas'],['inv','Contagens']];
+const estMsOps=k=>k==='tipoES'?EST_TIPO_M:k==='prodES'?gTodos('insumo').filter(i=>!i.inativo).sort(porNome).map(i=>[i.uid,i.nome]):fornecedores().map(n=>[n,n]);
+const estMsTxt=k=>{const v=GT[k];if(!Array.isArray(v))return 'Todos';if(!v.length)return 'Nenhum';if(v.length===1){const o=estMsOps(k).find(o=>o[0]===v[0]);return o?o[1]:'1 marcado';}return v.length+' marcados';};
+const estMsCampo=(k,l)=>`<div class="gCampo"><label><span>${l}</span></label><button type="button" class="gDataBox uFCampo gEstMs" data-g="estMs" data-k="${k}"><span>${esc(estMsTxt(k))}</span><span class="gEstMsSeta">▾</span></button></div>`;
 /* filtros do relatório do estoque: tipo (caixa), produto e fornecedor (digita e escolhe na lista) */
-function estFiltros(){const tipo=EST_TIPO.some(o=>o[0]===GT.tipoE)?GT.tipoE:'',fo=String(GT.fornE||'').trim(),pq=String(GT.prodE||'').trim(),ob=String(GT.obsE||'').trim();
-  const todos=gTodos('insumo').sort(porNome),exato=pq&&todos.find(i=>fSem(i.nome)===fSem(pq));
-  const I=exato?[exato]:todos.filter(i=>pq?fSem(i.nome).includes(fSem(pq)):!i.inativo);return {tipo,fo,pq,ob,I,ins:exato?exato.uid:''};}
+function estFiltros(){const ar=k=>Array.isArray(GT[k])?GT[k]:null,tipos=ar('tipoES'),prods=ar('prodES'),forns=ar('fornES'),ob=String(GT.obsE||'').trim();
+  const todos=gTodos('insumo').sort(porNome),I=prods?todos.filter(i=>prods.includes(i.uid)):todos.filter(i=>!i.inativo);
+  const tipo=tipos?tipos.join(','):'',fo=forns?forns.join(','):'',pq=prods?prods.join(','):'';
+  return {tipo,fo,pq,ob,I,ins:I.length===1&&prods?I[0].uid:'',tipos,forns,prods};}
 /* movimentações: sempre duas datas (De · Até), já abrindo com os últimos 7 dias (hoje e os 6 anteriores); para ver mais para trás, troca as datas */
-function estMovs(){{const hj=hojeKey();if(GT.perEDia!==hj){GT.perEDia=hj;GT.perEDe=somaDias(hj,-6);GT.perEAte=hj;}}GT.perE=-1;const per=-1,[de,ate]=perFaixa(per,'perE'),novo=GT.ordE!=='antigo',{tipo,fo,pq,ob,I,ins}=estFiltros();
-  const passa=m=>(!tipo||(tipo==='ent'&&m.mov==='ent')||(tipo==='sai'&&(m.mov==='bat'||m.mov==='sai')))
-    &&(!fo||(m.mov==='ent'&&fSem(m.forn).includes(fSem(fo))))
+function estMovs(){{const hj=hojeKey();if(GT.perEDia!==hj){GT.perEDia=hj;GT.perEDe=somaDias(hj,-6);GT.perEAte=hj;}}GT.perE=-1;const per=-1,[de,ate]=perFaixa(per,'perE'),novo=GT.ordE!=='antigo',{tipo,fo,pq,ob,I,ins,tipos,forns,prods}=estFiltros();
+  const tpMov=m=>m.mov==='ent'?'ent':m.mov==='inv'?'inv':'sai',fS=forns?new Set(forns.map(fSem)):null;
+  const passa=m=>(!tipos||tipos.includes(tpMov(m)))
+    &&(!fS||(m.mov==='ent'&&fS.has(fSem(m.forn))))
     &&(!ob||fSem(m.obs||'').includes(fSem(ob)));   // observação: qualquer pedaço do que foi escrito
   const L=[],P=[];I.forEach(i=>{const e=estoqueIns(i);
     const ant=e.M.filter(m=>m.dia<de),fim=e.M.filter(m=>m.dia<=ate);P.push({i,ini:ant.length?ant[ant.length-1].saldo:0,fim:fim.length?fim[fim.length-1].saldo:null});
     e.M.forEach((m,k)=>{if(m.dia>=de&&m.dia<=ate&&passa(m))L.push(Object.assign({nome:i.nome,k},m));});});
   L.sort((a,b)=>a.dia.localeCompare(b.dia)||(a.ts||0)-(b.ts||0)||a.nome.localeCompare(b.nome)||a.k-b.k);if(novo)L.reverse();
   const kg=k=>L.filter(m=>k.includes(m.mov)).reduce((a,m)=>a+m.kg,0),vEnt=L.filter(m=>m.mov==='ent').reduce((a,m)=>a+(+m.rs||0),0),kgV=L.filter(m=>m.mov==='ent'&&m.rs>0).reduce((a,m)=>a+m.kg,0);
-  const filtro=[perTexto(per,'perE'),tipo?EST_TIPO.find(o=>o[0]===tipo)[1].toLowerCase():'',pq?(ins?G.it[ins].nome:'produto "'+pq+'"'):'',fo?'fornecedor '+fo:'',ob?'observação "'+ob+'"':''].filter(Boolean).join(' · ');
-  return {L,per,novo,tipo,ins,fo,pq,ob,de,ate,P,filtro,tot:{ent:kg(['ent']),bat:kg(['bat']),sai:kg(['sai']),vEnt,pm:kgV>0?vEnt/kgV:NaN,nInv:L.filter(m=>m.mov==='inv').length}};}
+  const filtro=[perTexto(per,'perE'),tipos?(tipos.length?tipos.map(t=>(EST_TIPO_M.find(o=>o[0]===t)||['',t])[1].toLowerCase()).join(', '):'nenhum tipo'):'',prods?(prods.length?I.map(i=>i.nome).join(', '):'nenhum produto'):'',forns?(forns.length?'fornecedor '+forns.join(', '):'nenhum fornecedor'):'',ob?'observação "'+ob+'"':''].filter(Boolean).join(' · ');
+  return {tipos,prods,forns,L,per,novo,tipo,ins,fo,pq,ob,de,ate,P,filtro,tot:{ent:kg(['ent']),bat:kg(['bat']),sai:kg(['sai']),vEnt,pm:kgV>0?vEnt/kgV:NaN,nInv:L.filter(m=>m.mov==='inv').length}};}
 /* primeiro dia com movimento no estoque (para o botão "Ver todas as datas") */
 function estPrimDia(){let p=hojeKey();gTodos('insumo').forEach(i=>{const M=estoqueIns(i).M;if(M.length&&M[0].dia<p)p=M[0].dia;});return p;}
 const movSinal=m=>(m.mov==='ent'?'+':m.mov==='inv'?'=':'−')+nf(m.kg);
 const movDet=m=>[m.obs||'',m.mov==='inv'&&ok(m.dif)?`acerto ${m.dif>=0?'+':''}${nf(m.dif)} kg`:'',m.mov==='ent'&&m.rs?rs(m.rs)+(m.kg?` (${rs(m.rs/m.kg)}/kg)`:''):''].filter(Boolean).join(' · ');
 function estMovHTML(){const D=estMovs(),{L,per,novo,tipo,ins,fo,pq,ob,tot}=D,PGE=paginar(L,'pgE'),[pa,pb]=perFaixa(per,'perE');
-  const P1=ins?D.P[0]:null,mostraSai=tipo!=='ent'&&!fo,mostraEnt=!tipo||tipo==='ent';
+  const tS=D.tipos,P1=ins?D.P[0]:null,mostraSai=(!tS||tS.includes('sai'))&&!fo,mostraEnt=!tS||tS.includes('ent');
   const ed=m=>m.manual?` <button class="mini" data-g="ir" data-t="estForm" data-id="${m.uid}" aria-label="Editar">✎</button> <button class="mini danger" data-g="estRm" data-id="${m.uid}" aria-label="Apagar">✕</button>`:'';
   const ab=gMinAb.has('estRel');
   return `<section class="panel gEstRel gMinz${ab?' aberto':''}" data-min-k="estRel"><div class="curhead gMinzCab"><h2>📋 Movimentações</h2><span class="note">${L.length}</span><em class="gGrpDica">${ab?'clique para fechar':'clique para abrir'}</em></div>
     <div class="gPerDatas gEstDatas"><div><small>Período · de</small><label class="gDataBox gDiaCampo"><span>${dB(pa)}</span><input type="date" data-perd="perEDe" value="${pa}"></label></div><div><small>até</small><label class="gDataBox gDiaCampo"><span>${dB(pb)}</span><input type="date" data-perd="perEAte" value="${pb}"></label></div></div>
     ${(()=>{const p0=estPrimDia(),hj=hojeKey(),todas=pa<=p0&&pb>=hj;return `<button type="button" class="mini gEstTodas" data-g="estTodas" data-v="${todas?'7':'tudo'}">${todas?'↺ Últimos 7 dias':'📅 Ver todas as datas'}</button>`;})()}
-    <div class="gForm gEstFil">${campo({k:'tipoF',l:'Tipo',t:'sel',op:EST_TIPO,v:tipo})}
-      ${campo({k:'prodF',l:'Produto',v:pq,sug:'prodF',ph:'Todos · digite para procurar'})}${campo({k:'fornF',l:'Fornecedor',v:fo,sug:'fornF',ph:'Todos · digite para procurar'})}${campo({k:'obsF',l:'Observação',v:ob,ph:'Todas · digite para procurar'})}</div>
-    ${tipo||pq||fo||ob?`<button type="button" class="mini gEstLimpa" data-g="estFilLimpa">✕ Limpar filtros</button>`:''}
+    <div class="gForm gEstFil">${estMsCampo('tipoES','Tipo')}
+      ${estMsCampo('prodES','Produto')}${estMsCampo('fornES','Fornecedor')}${campo({k:'obsF',l:'Observação',v:ob,ph:'Todas · digite para procurar'})}</div>
+    ${D.tipos||D.prods||D.forns||ob?`<button type="button" class="mini gEstLimpa" data-g="estFilLimpa">✕ Limpar filtros</button>`:''}
     <div class="stat gStat3">${mostraEnt?st('Entradas',nf(tot.ent)+' kg'+(tot.vEnt?`<small>${rs(tot.vEnt)}${ok(tot.pm)?' · '+rs(tot.pm)+'/kg':''}</small>`:'')):''}${mostraSai?st('Carregamentos',nf(tot.bat)+' kg')+st('Saídas manuais',nf(tot.sai)+' kg'):''}${P1?st('Saldo no início',nf(P1.ini)+' kg')+st('Saldo no fim',P1.fim==null?'—':nf(P1.fim)+' kg'):''}</div>
     <label class="gEstSalChk"><input type="checkbox" data-estsal="1"${GT.estSemSaldo?'':' checked'}>Mostrar o estoque no relatório</label>
     <div class="row compart fz3"><button class="verde" data-g="estPdf">📄 PDF</button><button class="verde" data-g="estImg">🖼 Foto</button><button class="verde" data-g="estXls">📊 Excel</button></div>

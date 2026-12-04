@@ -128,6 +128,7 @@ function uAbrirLst(alvo,ops,sel,muda){const ja=document.querySelector('.uLstCx')
   cx.style.minWidth=r.width+'px';cx.style.left=Math.max(8,Math.min(r.left,innerWidth-cx.offsetWidth-8))+'px';cx.style.top=(emb<hc+8&&r.top>hc+8?r.top-hc-2:r.bottom+2)+'px';
   cx.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;if(k==='t')ops.forEach(o=>sel.add(o[0]));else if(k==='n')sel.clear();else{const v=b.dataset.v;sel.has(v)?sel.delete(v):sel.add(v)}pinta();muda(sel)});
   setTimeout(()=>{const fora=e=>{if(cx.contains(e.target)||alvo.contains(e.target))return;cx.remove();document.removeEventListener('click',fora,true)};document.addEventListener('click',fora,true)},0)}
+window.uAbrirLst=uAbrirLst;
 const UCOLS=[['exec','⚙️','Operacional'],['ver','👁','Visualizar'],['rel','📋','Rel. do dia'],['gest','📊','Gestão']];
 window.usuCfgHTML=function(){const L0=lista();let L=L0.filter(u=>(!UT.noms||UT.noms.has(u.c))&&(!UT.tipos||UT.tipos.has(u.tipo||'Sem tipo'))&&(!UT.sits||UT.sits.has(u.pend?'pend':'lib')));const o=UT.ord,ed=UT.ed;
   const nm=u=>String(u.pessoa||'').toLocaleLowerCase('pt-BR');
