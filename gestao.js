@@ -60,10 +60,23 @@ function vig(arr,dia){if(!arr||!arr.length)return null;const s=arr.slice().sort(
 function setHist(arr,desde,obj){const i=arr.findIndex(x=>x.desde===desde);const n=Object.assign({desde},obj);if(i>=0)arr[i]=n;else arr.push(n);arr.sort((a,b)=>a.desde<b.desde?-1:1);}
 
 /* ---------- banco: itens com uid; o mais novo vale ---------- */
+/* v519: cada campo guarda quando foi alterado (altK); dois aparelhos mexendo no mesmo item juntam campo a campo (vale o mais novo de cada campo) */
+const G_NAOK=new Set(['uid','ts','altK','tsOrd']);
+const gChaves=r=>{const o={};if(r)Object.keys(r).forEach(k=>{if(!G_NAOK.has(k))o[k]=JSON.stringify(r[k])});return o};
+const gStK=(r,k)=>r?(r.altK?(+r.altK[k]||0):(+r.ts||0)):0;
+function gCarimbar(old,x,t){const A=gChaves(old),N=gChaves(x),K=Object.assign({},old&&old.altK?old.altK:{});
+  if(old&&!old.altK)Object.keys(A).forEach(k=>K[k]=+old.ts||0);
+  new Set([...Object.keys(A),...Object.keys(N)]).forEach(k=>{if(A[k]!==N[k])K[k]=t});x.altK=K}
+function gJuntarItem(a,b){const A=gChaves(a),B=gChaves(b),m=JSON.parse(JSON.stringify(b)),K={};let usouA=false;
+  new Set([...Object.keys(A),...Object.keys(B)]).forEach(k=>{const ta=gStK(a,k),tb=gStK(b,k);K[k]=Math.max(ta,tb);
+    if(ta>tb&&A[k]!==B[k]){usouA=true;if(A[k]===undefined)delete m[k];else m[k]=JSON.parse(A[k])}});
+  m.altK=K;m.ts=Math.max(+a.ts||0,+b.ts||0);if(m.tsOrd==null&&a.tsOrd!=null)m.tsOrd=a.tsOrd;
+  if(m.del&&Object.keys(K).some(k=>k!=='del'&&K[k]>(K.del||0)))m.del=0;   // alterado depois de apagado: volta a valer
+  return {m,usouA}}
 function gPut(x){ENT_C=null;APC=null;PM_C=null;const old=G.it[x.uid];
   /* movimento de estoque: guarda a ordem em que foi lançado (editar a obs/o fornecedor não pode mudar a ordem do dia e o saldo) */
   if(x.tipo==='estmov'&&!x.tsOrd)x.tsOrd=(old&&(old.tsOrd||old.ts))||Date.now();
-  x.ts=Math.max(Date.now(),old?(old.ts||0)+1:0);G.it[x.uid]=x;if(!G.pend.includes(x.uid))G.pend.push(x.uid);gSave();gAgendar();}
+  x.ts=Math.max(Date.now(),old?(old.ts||0)+1:0);try{gCarimbar(old,x,x.ts)}catch(e){}G.it[x.uid]=x;if(!G.pend.includes(x.uid))G.pend.push(x.uid);gSave();gAgendar();}
 function gDel(uid){const x=G.it[uid];if(!x)return;x.del=1;gPut(x);}
 const gTodos=t=>Object.values(G.it).filter(x=>x.tipo===t&&!x.del);
 const gPend=()=>G.pend.length;
@@ -87,7 +100,14 @@ async function gSync(puxar){
       const r=await fetch(apiUrl()+'?acao=gestao',{cache:'no-store'});const j=await r.json();
       if(j&&j.ok&&Array.isArray(j.itens)){let mud=false;try{marcarAtualiz();}catch(e){}
         j.itens.forEach(x=>{if(!x||!x.uid)return;const l=G.it[x.uid];
-          if(!l||((+x.ts||0)>(l.ts||0)&&!G.pend.includes(x.uid))){G.it[x.uid]=x;mud=true;}});
+          if(!l){G.it[x.uid]=x;mud=true;return}
+          if((+x.ts||0)===(+l.ts||0))return;
+          const nova=(+x.ts||0)>(+l.ts||0),J=nova?gJuntarItem(l,x):gJuntarItem(x,l),pend=G.pend.includes(x.uid);
+          if(nova&&!pend&&!J.usouA){G.it[x.uid]=x;mud=true;return}      // só a nuvem mudou: fica igual à nuvem
+          if(!nova&&!J.usouA)return;                                    // a nuvem não tem nada mais novo
+          /* v519: os dois mexeram: junta campo a campo e manda o resultado para a nuvem */
+          J.m.ts=Math.max(Date.now(),(+x.ts||0)+1,(+l.ts||0)+1);G.it[x.uid]=J.m;if(!G.pend.includes(x.uid))G.pend.push(x.uid);mud=true;});
+        if(G.pend.length)setTimeout(()=>gSync(false).catch(()=>{}),1500);   // v519: manda o que foi juntado
         if(mud){gSave();try{aplicarRenomesHist();limparPrevRenomes();}catch(e){}if(!$('viewGest').hidden&&!gEditando())gRenderManter();}
         window.gPuxouOk=true;recalcUmaVez();
       }
