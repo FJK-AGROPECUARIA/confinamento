@@ -3144,7 +3144,7 @@ function tRacForm(t){
     <input class="cell num" inputmode="decimal" data-rp="${k}" value="${esc(vIn(gNum(i.pMS)))}" placeholder="%MS"><input class="cell num" inputmode="decimal" data-rn="${k}" value="${esc(vIn(gNum(i.pMN)))}" placeholder="%MN"><span class="gRacOrd"><button type="button" class="mini" data-g="racUp" data-i="${k}"${k?'':' disabled'} aria-label="Subir">▲</button><button type="button" class="mini" data-g="racDn" data-i="${k}"${k<GT.itens.length-1?'':' disabled'} aria-label="Descer">▼</button></span><button class="mini danger" data-g="racRm" data-i="${k}">✕</button></div>`).join('');
   const vers=r?(r.versoes||[]).slice().sort((a,b)=>a.desde<b.desde?1:-1).map(x=>`<div class="gVers"><b>${x.desde<='2000-01-01'?'Fórmula inicial':'Desde '+dB(x.desde)}</b><span>${x.itens.map(i=>{const n=G.it[i.ins];return `${esc(n?n.nome:'?')} ${nf(+i.pMS,1)}%`;}).join(' · ')}</span></div>`).join(''):'';
   return `${voltar()}<section class="panel"><h2>${r?'Ração':'Nova ração'}</h2>
-    <div class="gForm">${campo({k:'nome',l:'Nome da ração',v:GT.nome!=null?GT.nome:(r?r.nome:''),ph:'Ex.: Terminação'})}${campo({k:'desde',l:'Fórmula vale a partir de',t:'dia',v:GT.desde||(r?hj:'2000-01-01'),ajuda:r?'Mudou a fórmula? Os dias antes dessa data continuam com a fórmula antiga.':''})}</div>
+    <div class="gForm">${campo({k:'nome',l:'Nome da ração',v:GT.nome!=null?GT.nome:(r?r.nome:''),ph:'Ex.: Terminação'})}${campo({k:'desde',l:'Fórmula vale a partir de',t:'dia',v:GT.desde||hj,ajuda:r?'Mudou a fórmula? Os dias antes dessa data continuam com a fórmula antiga.':''})}</div>
     <label>Insumos da fórmula · na ordem de carregamento</label><p class="note">Use ▲ ▼ para mudar a ordem: o vagão é carregado de cima para baixo. Preencha %MS ou %MN: o outro é calculado.</p><div class="gRacLin gRacCab"><span>%MS</span><span>%MN</span><span>Ordem</span></div>${linhas}
     <button data-g="racAdd">+ Adicionar insumo</button>
     <div id="gRacCalc"></div>
@@ -3286,7 +3286,7 @@ function tInsForm(t){const i=t.id?G.it[t.id]:null,hj=hojeKey(),PMH=i?precoMedioH
   return `${voltar()}<section class="panel"><h2>${i?'Insumo':'Novo insumo'}</h2><div class="gForm">${[
     {k:'nome',l:'Nome',v:i?i.nome:'',ph:'Ex.: Silagem de milho'},{k:'ms',l:'Matéria seca',suf:'%',t:'num',v:i?i.ms:'',meia:1},
     ...(PMH.length?[]:[{k:'preco',l:'Preço por tonelada',suf:'R$/t',t:'rs',v:i?precoIns(i,hj):'',meia:1,ajuda:'Só até lançar a primeira entrada com valor no Estoque (manual ou NF). Depois o preço passa a ser o preço médio automático.'},
-    {k:'desde',l:'Preço vale a partir de',t:'dia',v:i?hj:'2000-01-01',ajuda:i?'Se mudar o preço, os dias antes dessa data continuam com o preço antigo.':''}]),
+    {k:'desde',l:'Preço vale a partir de',t:'dia',v:hj,ajuda:i?'Se mudar o preço, os dias antes dessa data continuam com o preço antigo.':''}]),
     {k:'estMin',l:'Estoque mínimo (opcional)',suf:'kg',t:'num',v:i&&+i.estMin>0?+i.estMin:'',meia:1,ajuda:'Abaixo disso o estoque avisa que está acabando.'},
     {k:'fixo',l:'No carregamento',t:'sel',op:[['0','Registra o que a balança marcar'],['1','Registra sempre o previsto']],v:i&&i.fixo?'1':'0',ajuda:'Use "sempre o previsto" para produto de quantidade pequena (ex.: núcleo), em que a variação da balança atrapalha. A balança só ajuda a ver quanto colocar; ao registrar, passar para o próximo ou finalizar, fica o previsto.'},
     {k:'obs',l:'Observação',v:i&&i.obs?i.obs:'',ph:'Ex.: fornecedor, frete, umidade...'}].map(campo).join('')}</div>
