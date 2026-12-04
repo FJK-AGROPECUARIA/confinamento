@@ -17,10 +17,8 @@ try{if(localStorage.getItem(LEG)===null){const tinha=(typeof G!=='undefined'&&G&
 
 const itAcc=c=>{const x=G.it['acc-'+c];return x&&!x.del?x:null};
 const itAp=c=>{const x=G.it['ap-'+c];return x&&!x.del?x:null};
-function acessoDe(c){const a=itAcc(c);if(a&&a.menus)return Object.assign({},NADA,a.menus);
-  if(typeof S!=='undefined'&&S&&c===S.aparelho&&ehLegado())return Object.assign({},TUDO);
-  const ap=itAp(c);if(ap&&(ap.desde||0)<CORTE)return Object.assign({},TUDO);
-  if(typeof S!=='undefined'&&S&&c===S.aparelho&&S.apInfo&&(S.apInfo.desde||0)<CORTE)return Object.assign({},TUDO);
+/* v520: só tem acesso o aparelho cadastrado e liberado em Usuários (sem a regra antiga de quem já usava o app) */
+function acessoDe(c){const o=G.it['ap-'+c];if(o&&o.del)return Object.assign({},NADA);const a=itAcc(c);if(a&&a.menus)return Object.assign({},NADA,a.menus);
   return Object.assign({},NADA);}
 const meuAcesso=()=>(typeof S!=='undefined'&&S&&S.aparelho)?acessoDe(S.aparelho):Object.assign({},NADA);
 window.usuAcesso=meuAcesso;
