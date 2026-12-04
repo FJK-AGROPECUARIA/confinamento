@@ -1085,6 +1085,16 @@ input[type=text],input:not([type]),input[type=search],textarea{font-size:16px!im
 html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4px 5px!important;letter-spacing:0!important}html body button.xlsAz{font-size:11px!important;letter-spacing:0!important;padding-left:4px!important;padding-right:4px!important}
 </style>
 <script>/* tudo que se digita fica em LETRA MAIÚSCULA */document.addEventListener('input',function(e){var t=e.target;if(!t||!(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search|)$/i.test(t.type||''))))return;var v=t.value,u=v.toLocaleUpperCase('pt-BR');if(v===u)return;var s=null,f=null;try{s=t.selectionStart;f=t.selectionEnd}catch(x){}t.value=u;try{if(s!=null)t.setSelectionRange(s,f)}catch(x){}},true);</script>
+<style id="fjkTecPadrao">/* teclado numérico no padrão FJK no celular (igual Funcionários, Gestão FJK, Parcerias e Abastecimentos); no tablet do trator continua grande */
+@media (max-width:700px){
+html body .teclado{left:50%!important;right:auto!important;transform:translateX(-50%);width:100%!important;max-width:420px!important;background:#f3f4f5;border-top:3px solid #9fb81c;border-radius:16px 16px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px))!important}
+html body .teclado .tecGrade{gap:5px}
+html body .teclado button{min-height:44px;padding:4px 0!important;font-size:21px;border-radius:9px;border-color:#dde1e5}
+html body .teclado button.tecSec{background:#e6e9ec;font-size:.95rem}
+html body .teclado .tecAcoes button,html body .teclado .tecAcoes1 button{font-size:.95rem;min-height:44px}
+html body .teclado .tecTopo{font-size:.92rem}
+}
+</style>
 </head>
 <body>
 <header class="topo">
@@ -1404,7 +1414,7 @@ html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='521';
+const APP_VERSAO='522';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -1538,9 +1548,9 @@ function perguntarAparelho(){try{if(S.apInfo&&S.apInfo.pessoa){regAparelho();ret
     <h3 style="margin:0 0 6px;color:#2e7d32;font-size:1.25rem">Identificar este aparelho</h3>
     <p style="margin:0 0 14px;color:#33475b;line-height:1.35">Só é perguntado uma vez. Serve para saber quem fez cada trato e cada alteração.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">
-      <button type="button" data-aptipo="Celular" style="padding:16px;font-size:1.05rem;border-radius:12px;border:2px solid #9aa7b4;background:#fff">Celular</button>
-      <button type="button" data-aptipo="Tablet" style="padding:16px;font-size:1.05rem;border-radius:12px;border:2px solid #9aa7b4;background:#fff">Tablet</button>
-      <button type="button" data-aptipo="Computador" style="padding:16px 6px;font-size:1.05rem;border-radius:12px;border:2px solid #9aa7b4;background:#fff">Computador</button></div>
+      <button type="button" data-aptipo="Celular" style="padding:14px 4px;font-size:.85rem;min-width:0;border-radius:12px;border:2px solid #9aa7b4;background:#fff">Celular</button>
+      <button type="button" data-aptipo="Tablet" style="padding:14px 4px;font-size:.85rem;min-width:0;border-radius:12px;border:2px solid #9aa7b4;background:#fff">Tablet</button>
+      <button type="button" data-aptipo="Computador" style="padding:14px 4px;font-size:.85rem;min-width:0;border-radius:12px;border:2px solid #9aa7b4;background:#fff">Computador</button></div>
     <label for="apPessoa" style="display:block;font-weight:700;color:#11253d;margin-bottom:6px">Nome da pessoa que usa</label>
     <input type="text" id="apPessoa" autocomplete="off" placeholder="Ex.: João" style="width:100%;box-sizing:border-box;padding:14px;font-size:1.05rem;border-radius:12px;border:2px solid #9aa7b4;margin-bottom:16px">
     <button type="button" id="apSalvar" style="width:100%;padding:15px;font-size:1.05rem;border-radius:12px;background:#2e7d32;color:#fff;border:0;font-weight:700">Salvar</button></div>`;
@@ -4645,5 +4655,128 @@ button.xlsAz{background:#1565c0!important;border-color:#1565c0!important;color:#
 <style id="v516-cfgt">/* quadros de Configurações no mesmo tamanho dos da Gestão */
 .gCfgTiles button{min-height:118px!important;padding:14px 8px!important;gap:6px!important}.gCfgTiles button>span:last-child{font-size:.93rem!important;letter-spacing:.04em;text-align:center;line-height:1.25}
 .gCfgTiles .gIc{font-size:1.86rem!important}.gCfgTiles small{font-size:.55rem!important}</style>
+<script>
+/* calendário próprio do sistema (não usa o do iPhone/Android): data única fecha ao tocar no dia; período: escolheu o início, já abre o fim (fim vazio ou menor passa a ser igual ao início; maior mantém) e ao escolher o fim fecha */
+(function(){
+  const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const MESC = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const PAR = [[/Ini$/, 'Fim'], [/dmin$/, 'dmax'], [/d1$/, 'd2'], [/ini$/, 'fim'], [/_de$/, '_ate'], [/_i$/, '_f']];
+  const PARi = [[/Fim$/, 'Ini'], [/dmax$/, 'dmin'], [/d2$/, 'd1'], [/fim$/, 'ini'], [/_ate$/, '_de'], [/_f$/, '_i']];
+  const irmaos = el => { const w = el.closest('.dataBR'), p = (w || el).parentElement; if (!p) return []; return [...p.children].map(c => c.matches('input[type=date]') ? c : c.querySelector?.(':scope > input[type=date]')).filter(Boolean); };
+  const par = (el, L) => { if (el.id) for (const [re, sub] of L) if (re.test(el.id)) { const b = document.getElementById(el.id.replace(re, sub)); if (b && b.type === 'date') return b; } return null; };
+  const fimDe = el => { const b = par(el, PAR); if (b) return b; if (par(el, PARi)) return null; const ds = irmaos(el); return ds.length === 2 && ds[0] === el ? ds[1] : null; };
+  const iniDe = el => { const b = par(el, PARi); if (b) return b; if (par(el, PAR)) return null; const ds = irmaos(el); return ds.length === 2 && ds[1] === el ? ds[0] : null; };
+  const iso = (a, m, d) => a + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  const hoje = () => { const d = new Date(); return iso(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const poe = (i, v) => { if (i.value === v) return; i.value = v; i._up && i._up(); i.dispatchEvent(new Event('input', {bubbles:true})); i.dispatchEvent(new Event('change', {bubbles:true})); };
+  const css = document.createElement('style'); css.textContent = `
+.dataBR input[type=date]{pointer-events:none!important}
+#calFJK{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.18);touch-action:none}
+#calFJK .cK{position:fixed;width:min(340px,94vw);background:#fff;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.28);padding:14px 14px 12px;box-sizing:border-box;font-family:inherit;color:#1f2a1a;user-select:none;-webkit-user-select:none}
+#calFJK .cDig input{width:100%;box-sizing:border-box;height:40px;border:1.5px solid #d9e2d5;border-radius:12px;padding:0 12px;font-size:16px;text-align:center;margin:0 0 6px;background:#f7faf5}
+#calFJK .cDig input.ruim{border-color:#c0392b}
+#calFJK .cT{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#calFJK .cTit{font-size:18px;font-weight:700;padding:6px 4px;background:none;border:0;color:#1f2a1a;display:flex;align-items:center;gap:6px;text-transform:none}
+#calFJK .cTit b{color:#2e6b2a;font-size:20px;line-height:1;display:inline-block;transition:transform .15s}
+#calFJK .cTit.ab b{transform:rotate(90deg)} #calFJK .cTit.ab{color:#2e6b2a}
+#calFJK .cNav{display:flex;gap:4px} #calFJK .cNav button{width:42px;height:38px;border:0;background:none;font-size:26px;color:#2e6b2a;font-weight:700;line-height:1}
+#calFJK .cRot{font-size:12px;font-weight:700;color:#5d6b58;text-align:center;margin:0 0 6px;text-transform:uppercase}
+#calFJK .cG{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px;text-align:center}
+#calFJK .cG span{font-size:11.5px;font-weight:700;color:#8a948a;padding:4px 0;text-transform:uppercase}
+#calFJK .cG button{height:40px;border:0;background:none;font-size:17px;color:#1f2a1a;border-radius:50%;width:40px;margin:0 auto;padding:0;text-transform:none}
+#calFJK .cG button.hj{color:#2e6b2a;font-weight:800}
+#calFJK .cG button.fx{background:#e6f0e2;border-radius:0;width:100%}
+#calFJK .cG button.ini{background:#cfe3c8;border-radius:50%;width:40px}
+#calFJK .cG button.sel{background:#2e6b2a;color:#fff;font-weight:700}
+#calFJK .cG button:disabled{color:#c9cfc9}
+#calFJK .cM{display:none} #calFJK .cK.mm .cM{display:block} #calFJK .cK.mm .cG,#calFJK .cK.mm .cNav{display:none}
+#calFJK .cAn{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+#calFJK .cAn button{width:48px;height:40px;border:0;background:#eef3eb;border-radius:12px;font-size:22px;color:#2e6b2a;font-weight:700}
+#calFJK .cAn b{font-size:22px}
+#calFJK .cMs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#calFJK .cMs button{height:46px;border:1px solid #d9e2d5;background:#fff;border-radius:12px;font-size:16px;text-transform:capitalize;color:#1f2a1a}
+#calFJK .cMs button.sel{background:#2e6b2a;color:#fff;border-color:#2e6b2a;font-weight:700}
+#calFJK .cB{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
+#calFJK .cB button{height:44px;border-radius:22px;font-size:15px;font-weight:700;padding:0 18px}
+#calFJK .cLp{background:#fff;border:1.5px solid #d9e2d5;color:#c0392b}
+#calFJK .cHj{background:#fff;border:1.5px solid #d9e2d5;color:#2e6b2a}
+#calFJK .cOk{background:#2e6b2a;border:0;color:#fff;width:54px;padding:0!important;font-size:22px!important}`;
+  document.head.appendChild(css);
+  let ov = null;
+  const fecha = () => { if (ov) { ov.remove(); ov = null; } };
+  function abre(el) {
+    fecha(); if (el.disabled || el.readOnly) return;
+    const ini = iniDe(el), fim = fimDe(el), lim0 = [el.min || '', el.max || ''];
+    const minV = [lim0[0], ini && ini.value || ''].filter(Boolean).sort().pop() || '';
+    const maxV = lim0[1];
+    let v = el.value || '', base = v || (ini && ini.value) || hoje(), A = +base.slice(0, 4), M = +base.slice(5, 7) - 1, modo = 'd';
+    ov = document.createElement('div'); ov.id = 'calFJK';
+    ov.innerHTML = '<div class="cK"><div class="cRot"></div><div class="cDig"><input type="text" inputmode="numeric" placeholder="Digitar a data: dd/mm/aaaa" maxlength="10" autocomplete="off"></div><div class="cT"><button type="button" class="cTit"></button><div class="cNav"><button type="button" data-n="-1">‹</button><button type="button" data-n="1">›</button></div></div><div class="cG"></div><div class="cM"><div class="cAn"><button type="button" data-a="-1">‹</button><b></b><button type="button" data-a="1">›</button></div><div class="cMs"></div></div><div class="cB"><button type="button" class="cLp">Limpar</button><button type="button" class="cHj">Hoje</button><button type="button" class="cOk">✓</button></div></div>';
+    document.body.appendChild(ov);
+    const K = ov.querySelector('.cK'), G = ov.querySelector('.cG'), T = ov.querySelector('.cTit'), Ms = ov.querySelector('.cMs');
+    const rot = ov.querySelector('.cRot'); rot.textContent = ini ? 'Data final' : fim ? 'Data inicial' : ''; if (!rot.textContent) rot.style.display = 'none';
+    const ok = d => !(minV && d < minV) && !(maxV && d > maxV);
+    function desenha() {
+      K.classList.toggle('mm', modo === 'm'); T.classList.toggle('ab', modo === 'm');
+      T.innerHTML = MES[M] + ' de ' + A + ' <b>›</b>';
+      if (modo === 'm') { ov.querySelector('.cAn b').textContent = A; Ms.innerHTML = MESC.map((n, k) => '<button type="button" data-m="' + k + '"' + (k === M ? ' class="sel"' : '') + '>' + n + '</button>').join(''); return; }
+      const p = new Date(A, M, 1).getDay(), n = new Date(A, M + 1, 0).getDate(), h = hoje(), iv = ini && ini.value;
+      let o = ['dom.','seg.','ter.','qua.','qui.','sex.','sáb.'].map(x => '<span>' + x + '</span>').join('');
+      for (let k = 0; k < p; k++) o += '<i></i>';
+      for (let d = 1; d <= n; d++) { const x = iso(A, M, d), c = [];
+        if (x === v) c.push('sel'); else if (iv && v && x > iv && x < v) c.push('fx'); else if (iv && x === iv) c.push('ini');
+        if (x === h) c.push('hj');
+        o += '<button type="button" data-d="' + x + '" class="' + c.join(' ') + '"' + (ok(x) ? '' : ' disabled') + '>' + d + '</button>'; }
+      G.innerHTML = o; }
+    function posiciona() { const r = (el.closest('.dataBR') || el).getBoundingClientRect(), kh = K.offsetHeight, kw = K.offsetWidth, H = innerHeight, W = innerWidth;
+      let top = r.bottom + 6; if (top + kh > H - 8) top = r.top - kh - 6; if (top < 8) top = Math.max(8, (H - kh) / 2);
+      let left = W < 700 ? (W - kw) / 2 : Math.min(Math.max(8, r.left), W - kw - 8); K.style.top = top + 'px'; K.style.left = left + 'px'; }
+    function escolhe(x) {
+      v = x; poe(el, x);
+      if (fim) { const h = hoje(); if (!fim.value) poe(fim, h >= x && !(fim.max && h > fim.max) ? h : x); else if (fim.value < x) poe(fim, x); fecha(); setTimeout(() => abre(fim), 120); return; }
+      fecha(); }
+    ov.addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) { if (!e.target.closest('.cK')) fecha(); return; }
+      e.preventDefault();
+      if (t.dataset.d) return escolhe(t.dataset.d);
+      if (t.dataset.n) { M += +t.dataset.n; if (M < 0) { M = 11; A--; } if (M > 11) { M = 0; A++; } return desenha(); }
+      if (t.dataset.a) { A += +t.dataset.a; return desenha(); }
+      if (t.dataset.m) { M = +t.dataset.m; modo = 'd'; return desenha(); }
+      if (t.classList.contains('cTit')) { modo = modo === 'm' ? 'd' : 'm'; desenha(); return posiciona(); }
+      if (t.classList.contains('cLp')) { poe(el, ''); if (fim && fim.value) { /* limpar o início não mexe no fim */ } return fecha(); }
+      if (t.classList.contains('cHj')) { const h = hoje(); if (!ok(h)) { A = +h.slice(0, 4); M = +h.slice(5, 7) - 1; modo = 'd'; return desenha(); } return escolhe(h); }
+      if (t.classList.contains('cOk')) { if (!confDig()) fecha(); return; }
+    });
+    // digitar: dd/mm/aaaa (as barras entram sozinhas); data completa e válida já vai para o calendário
+    const D = ov.querySelector('.cDig input'); if (v) D.value = v.split('-').reverse().join('/');
+    let digV = null;
+    D.addEventListener('focus', () => { K.style.top = '8px'; });
+    D.addEventListener('input', () => { const n = D.value.replace(/\D/g, '').slice(0, 8); const f = n.length > 4 ? n.slice(0, 2) + '/' + n.slice(2, 4) + '/' + n.slice(4) : n.length > 2 ? n.slice(0, 2) + '/' + n.slice(2) : n; if (f !== D.value) D.value = f;
+      digV = null; D.classList.remove('ruim'); if (n.length < 8) return;
+      const d = +n.slice(0, 2), m = +n.slice(2, 4), a = +n.slice(4), dt = new Date(a, m - 1, d);
+      if (a < 1900 || dt.getFullYear() !== a || dt.getMonth() !== m - 1 || dt.getDate() !== d || !ok(iso(a, m - 1, d))) { D.classList.add('ruim'); return; }
+      digV = iso(a, m - 1, d); v = digV; A = a; M = m - 1; modo = 'd'; desenha(); });
+    const confDig = () => { if (digV && digV !== el.value) { const x = digV; digV = null; escolhe(x); return true; } return false; };
+    D.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!confDig()) fecha(); } });
+    D.addEventListener('change', () => { if (digV) setTimeout(confDig, 50); });
+    ov.addEventListener('touchmove', e => { if (!e.target.closest('.cDig')) e.preventDefault(); }, {passive:false});
+    desenha(); posiciona();
+  }
+  // tocar em qualquer campo de data abre o calendário do sistema
+  document.addEventListener('click', e => { const w = e.target.closest?.('.dataBR'); if (!w) return; const i = w.querySelector('input[type=date]'); if (!i) return; e.preventDefault(); e.stopPropagation(); try { i.blur(); } catch(_) {} abre(i); }, true);
+  document.addEventListener('focusin', e => { const i = e.target; if (i instanceof HTMLInputElement && i.type === 'date' && i.closest('.dataBR')) { try { i.blur(); } catch(_) {} } }, true);
+  document.addEventListener('keydown', e => { if (ov && e.key === 'Escape') fecha(); });
+  window.calFJK = abre;
+})();
+/* Tratos: todo campo de data (com ou sem caixinha) abre o calendário próprio, nunca o do aparelho */
+(function(){const acha=t=>{if(!t||!t.closest)return null;if(t.matches('input[type=date]'))return t;const l=t.closest('label,.gDataBox,.dataBR');return l?l.querySelector('input[type=date]'):null};
+  const pode=i=>i&&!i.disabled&&!i.readOnly&&!i.closest('#cal');
+  let tq=0;const abre=i=>{try{i.blur()}catch(_){}if(!document.getElementById('calFJK'))window.calFJK(i)};
+  document.addEventListener('mousedown',e=>{const i=acha(e.target);if(pode(i))e.preventDefault()},true);
+  document.addEventListener('touchend',e=>{const i=acha(e.target);if(!pode(i))return;e.preventDefault();e.stopPropagation();tq=Date.now();abre(i)},{capture:true,passive:false});
+  document.addEventListener('click',e=>{const i=acha(e.target);if(!pode(i))return;e.preventDefault();e.stopPropagation();if(Date.now()-tq>600)abre(i)},true);
+  document.addEventListener('focusin',e=>{const i=e.target;if(i&&i.matches&&i.matches('input[type=date]')&&pode(i)){try{i.blur()}catch(_){}}},true);
+})();
+</script>
 </body>
 </html>
