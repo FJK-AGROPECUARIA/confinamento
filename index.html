@@ -1414,7 +1414,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='529';
+const APP_VERSAO='530';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -3173,7 +3173,7 @@ function renderHist(){try{aplicarRenomesHist();}catch(e){}
       return `<tr><td class="hora"></td><td class="c">${esc(c)}</td><td>${fmt(pv)}</td><td><b>${x?fmt(fo):'—'}</b></td><td class="${classeDesv(dif,pv)}">${sgn(dif)}</td></tr>`;}).join('');
     $('tbHist').innerHTML=cs.length?`<tr class="grp"><td colspan="5">${diaBR(pa)} · Total do dia (todos os tratos)</td></tr>`+totHTML(TP,TF,TF-TP)+lin:`<tr><td colspan="5" class="note" style="text-align:left">Nada previsto nem realizado nesse dia.</td></tr>`;if($('hEdFim'))$('hEdFim').innerHTML='';}
   else if(HD.per||HD.t===-1){selModo=false;const L=totaisPorCurral(regs),[pa,pb]=intervaloHist();
-    $('tbHist').innerHTML=regs.length?`<tr class="grp"><td colspan="5">${HD.per?`Total do período · ${diaBR(pa)} a ${diaBR(pb)}`:`${diaBR(pa)} · Todos os tratos`}</td></tr>`+totHTML(p,f,f-p)+
+    $('tbHist').innerHTML=regs.length?`<tr class="grp"><td colspan="5">${HD.per?`Total do período · ${diaBR(pa)} a ${diaBR(pb)}`:`${diaBR(pa)} · Total do dia (todos os tratos)`}</td></tr>`+totHTML(p,f,f-p)+
       L.map(x=>`<tr><td class="hora">${x.n}×</td><td class="c">${esc(x.curral)}</td><td>${fmt(x.prev)}</td><td><b>${fmt(x.forn)}</b></td><td class="${classeDesv(x.forn-x.prev,x.prev)}">${sgn(x.forn-x.prev)}</td></tr>`).join(''):`<tr><td colspan="5" class="note" style="text-align:left">Nenhum registro nesse período.</td></tr>`;if($('hEdFim'))$('hEdFim').innerHTML='';}
   else
   { /* um dia: todos os currais da lista (na ordem do cadastro), com ou sem trato — o que não foi tratado aparece com o previsto e "—" */
@@ -3199,7 +3199,7 @@ function renderHist(){try{aplicarRenomesHist();}catch(e){}
       return `<tr class="grp"><td colspan="5">${diaBR(dia)} · Trato ${k}</td></tr>`+totHTML(gp,gf,gt?gf-gt:null)+linhas;}).join('');
     /* "Todos os tratos": previsto do dia de cada curral (sem contar a compensação duas vezes), igual ao quadro de cima */
     {const cps=new Set(cad.concat(regs.map(r=>r.curral)));let tp2=0;cps.forEach(c=>{const v=prevDiaCurral(c,P,dia,regs);if(v)tp2+=v;});if(tp2)TP=tp2;if(TT)TT=prevRegsTotal(regs);}
-    const topo=ks.length>1?`<tr class="grp"><td colspan="5">${diaBR(dia)} · Todos os tratos</td></tr>`+totHTML(TP,TF,TT?TF-TT:null):'';
+    const topo=ks.length>1?`<tr class="grp"><td colspan="5">${diaBR(dia)} · Todos os tratos (detalhado)</td></tr>`+totHTML(TP,TF,TT?TF-TT:null):'';
     $('tbHist').innerHTML=(html&&topo+html)||`<tr><td colspan="5" class="note" style="text-align:left">Nenhum trato nem previsto para esse filtro.</td></tr>`;pintarHEd();}
   caberTabela($('tbHist'));
   ['hWa','hCopiar','hExcel','hShare','hApagar','hImg','hXls'].forEach(id=>$(id).disabled=!regs.length);
