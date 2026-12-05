@@ -621,7 +621,7 @@ function tHome(t){
   if(locs.length>1){const c=locs.reduce((a,o)=>a+o.cab,0);locs.push({n:'Total',tot:true,lotes:locs.reduce((a,o)=>a+o.lotes,0),mac:locs.reduce((a,o)=>a+o.mac,0),fem:locs.reduce((a,o)=>a+o.fem,0),cab:c,peso:c?locs.reduce((a,o)=>a+o.cab*(o.peso||0),0)/c:NaN});}
   const porSexo=conta(l=>sexoTxt(l.sexo)),porRaca=conta(l=>l.raca),porCat=conta(l=>catNorm(l.cat));
   /* operação do dia */
-  const Cs=cochoCurrais(dia).filter(c=>RL==='T'||linhaDe(c)===RL),lidos=Cs.filter(c=>{const x=G.it[idLeit(dia,c)];return x&&!x.del;}),notas=lidos.map(c=>G.it[idLeit(dia,c)].nota);
+  const Cs=cochoCurrais(dia).filter(c=>RL==='T'||linhaDe(c)===RL),lidos=Cs.filter(c=>{const x=G.it[idLeit(dia,c)];return x&&!x.del;}),notas=lidos.map(c=>notaEf(G.it[idLeit(dia,c)]).nota);
   const bat=gTodos('carga').filter(c=>c.dia===dia&&(RL==='T'||c.local===RL)),bp=bat.reduce((a,c)=>a+c.itens.reduce((s,x)=>s+x.prev,0),0),br=bat.reduce((a,c)=>a+c.itens.reduce((s,x)=>s+(+x.real||0),0),0);
   /* alertas (sempre sobre hoje) */
   const alertas=[],AH=lotesAtivos().filter(l=>noLoc(l,hj));
@@ -2003,7 +2003,12 @@ function cochoCurrais(dia){const set=new Set();const A=gTodos('lote').filter(l=>
   return [...set].filter(Boolean).sort(alfa);}
 const prevTotal=c=>Object.values(S.prev||{}).reduce((a,m)=>a+(typeof m[c]==='number'?m[c]:0),0);
 const notaTxt=n=>n==null||n===''?'IMS':(n>0?'+':'')+nf(n,0);   // leitura só por % IMS (sem nota)
-const notaLt=x=>x&&x.semTrato?'0 kg':x&&x.pctLiv&&x.nota==null?(+x.pct>0?'+':'')+nf(+x.pct,0)+'%':notaTxt(x&&x.nota);   // leitura salva com 0 kg = sem trato no dia
+/* % digitado (quadro livre): vira nota — além do % da nota +4 = +5; abaixo do −4 = −5; no meio, a nota de % mais perto */
+function notaLivDe(p){p=+p||0;const N=((typeof gCfg==='function'&&gCfg().notas)||[]).filter(o=>ok(+o.p));if(!N.length)return p>0?5:p<0?-5:0;
+  const mx=Math.max(...N.map(o=>+o.p)),mn=Math.min(...N.map(o=>+o.p));if(p>mx)return 5;if(p<mn)return -5;
+  return N.reduce((a,o)=>Math.abs(+o.p-p)<Math.abs(+a.p-p)?o:a).n;}
+const notaEf=x=>x&&x.pctLiv&&x.nota==null?Object.assign({},x,{nota:notaLivDe(x.pct)}):x;
+const notaLt=x=>x&&x.semTrato?'0 kg':x&&x.pctLiv&&x.nota==null?notaTxt(notaLivDe(x.pct)):notaTxt(x&&x.nota);   // leitura salva com 0 kg = sem trato no dia
 /* notas em duas linhas: em cima 0, +1, +2… ; embaixo −1, −2… (cada uma debaixo da sua positiva) */
 function gradeNotas(notas,nota,c,pp,trv){const cima=notas.filter(x=>x.n>=0).sort((a,b)=>a.n-b.n),baixo=notas.filter(x=>x.n<0).sort((a,b)=>b.n-a.n);
   const tem0=cima.length&&cima[0].n===0,cols=Math.max(cima.length,baixo.length+(tem0?1:0),1);
@@ -2090,8 +2095,8 @@ function tCocho(t){
       const biHj=baseIms(c,dia),imsNota=cn&&!(sel&&ok(sel.kg))&&base>0&&biHj>0?base*(1+cn.p/100)/biHj:null;
       const ltD=sel&&(sel.n!=null||sel.ims>0||sel.pp!=null)&&ok(kg)&&kg>0?{novo:kg,nota:sel.n,ims:sel.ims>0?+sel.ims:imsNota}:lt&&!lt.del?lt:null,comHj=!!ltD,ds=[];for(let i=comHj?6:7;i>=(comHj?0:1);i--)ds.push(somaDias(dia,-i));
       const D=ds.map(d=>{const h=hC(d),lx=h.lx,bi=h.bi;
-        if(d===dia&&ltD&&dia>=hojeKey()){const kp=+ltD.novo||0;return {d,ms:h.ms,nota:ltD.nota!=null?+ltD.nota:null,kg:kp,ims:ltD.ims>0?+ltD.ims:(kp&&bi?kp/bi:NaN),prev:true};}
-        const kgd=h.kg;return {d,ms:h.ms,nota:lx&&lx.nota!=null?+lx.nota:null,kg:kgd,ims:kgd&&bi?kgd/bi:NaN};});
+        if(d===dia&&ltD&&dia>=hojeKey()){const kp=+ltD.novo||0;return {d,ms:h.ms,nota:notaEf(ltD).nota!=null?+notaEf(ltD).nota:null,kg:kp,ims:ltD.ims>0?+ltD.ims:(kp&&bi?kp/bi:NaN),prev:true};}
+        const kgd=h.kg;return {d,ms:h.ms,nota:lx&&notaEf(lx).nota!=null?+notaEf(lx).nota:null,kg:kgd,ims:kgd&&bi?kgd/bi:NaN};});
       /* altura da barra = % IMS (progressão da matéria seca), não o kg: menor % do período = 45%, maior = 100% */
       const IM=D.filter(x=>x.kg&&ok(x.ims)).map(x=>x.ims),imMin=IM.length?Math.min(...IM):0,imMax=IM.length?Math.max(...IM):0,mx=Math.max(1,...D.map(x=>x.kg));
       /* variação do consumo de MS de um dia para o outro (relativa, como os botões +3%/+6%): a 1ª barra compara com o dia anterior a ela */
@@ -2485,7 +2490,7 @@ function salvaCocho(so){
     const cn=cfg.notas.find(x=>x.n===nota);
     const bs=(GT.base||{})[c]||(lt&&!lt.del&&lt.baseM?{m:lt.baseM,d:lt.baseDia}:null)||{m:'ontem'};
     const sp=GT.coTr&&GT.coTr[c]&&GT.coTr[c].kg&&ok(kg)&&kg>0?GT.coTr[c].kg.slice():(lt&&!lt.del&&Array.isArray(lt.split)&&ok(kg)&&Math.round(lt.split.reduce((a,v)=>a+v,0))===Math.round(kg)?lt.split:null);
-    gPut({uid:idLeit(dia,c),tipo:'leitura',dia,curral:c,nota,ims,hora:new Date().toTimeString().slice(0,5),pct:cn?cn.p:pLiv!=null?pLiv:0,pctLiv:pLiv!=null?true:null,notaLiv:pLiv!=null?(pLiv>0?5:pLiv<0?-5:0):null,base:+el.dataset.base||0,baseM:bs.m,baseDia:bs.m==='dia'?bs.d:null,novo:ok(kg)?kg:null,msF:+el.dataset.msf||1,split:sp||null});n++;
+    gPut({uid:idLeit(dia,c),tipo:'leitura',dia,curral:c,nota,ims,hora:new Date().toTimeString().slice(0,5),pct:cn?cn.p:pLiv!=null?pLiv:0,pctLiv:pLiv!=null?true:null,notaLiv:pLiv!=null?notaLivDe(pLiv):null,base:+el.dataset.base||0,baseM:bs.m,baseDia:bs.m==='dia'?bs.d:null,novo:ok(kg)?kg:null,msF:+el.dataset.msf||1,split:sp||null});n++;
     if(ok(kg)&&kg>0){const antes=JSON.stringify(Object.keys(obj).map(k=>(obj[k]||{})[c]));aplicaPrev(c,kg,obj);if(sp)coTrAplica(c,obj,sp,dia);if(JSON.stringify(Object.keys(obj).map(k=>(obj[k]||{})[c]))!==antes)ap++;}});
   /* botão geral: salva tudo — também reaplica no previsto as leituras já salvas (currais recolhidos) */
   let nSalvas=0;if(!so){gTodos('leitura').forEach(lt=>{if(lt.dia!==dia||lt.del)return;const c=nAt(lt.curral);if(feitosC.has(c)||leitTravada(dia,c))return;if(typeof curralAtivo==='function'&&!curralAtivo(c,dia))return;
@@ -2517,7 +2522,7 @@ let gLocG='T',gGrafOff=new Set();
 function dadosGraf(fim){const dias=[];for(let i=gGrafN-1;i>=0;i--)dias.push(somaDias(fim,-i));
   const set=new Set();gTodos('leitura').forEach(x=>{if(x.dia>=dias[0]&&x.dia<=fim)set.add(x.curral);});dias.forEach(d=>cochoCurrais(d).forEach(c=>set.add(c)));
   const todos=[...set].filter(c=>(gLocG==='T'||linhaDe(c)===gLocG)&&(typeof curralAtivo!=='function'||curralAtivo(c))).sort(alfa);   // só currais ativos
-  const linhas=todos.filter(c=>!gGrafOff.has(c)).map(c=>({c,cel:dias.map(d=>{const x=G.it[idLeit(d,c)];return x&&!x.del?x:null;})}));
+  const linhas=todos.filter(c=>!gGrafOff.has(c)).map(c=>({c,cel:dias.map(d=>{const x=G.it[idLeit(d,c)];return x&&!x.del?notaEf(x):null;})}));
   return {dias,todos,linhas};}
 /* quantos dias os gráficos mostram (7, 10 ou 15) */
 var gGrafN=10;
@@ -3581,7 +3586,7 @@ $('gBox').addEventListener('click',e=>{
   if(a==='imgGraf')return GT.o==='ims'?imagemGrafIms():imagemGraf();
   if(a==='pdfGraf')return GT.o==='ims'?imagemGrafIms(true):imagemGraf(true);
   if(a==='celGraf'&&GT.o==='ims'){const c=b.dataset.c,d=b.dataset.d,kg=gIndice().get(d+'|'+c)||0,bi=kg?baseIms(c,d):0;return toast(kg?`${c} · ${dB(d).slice(0,5)}: ${nf(kg)} kg realizado · ${bi?pc(kg/bi,2)+' IMS':'sem peso'}`:`${c} · ${dB(d).slice(0,5)}: sem trato`);}
-  if(a==='celGraf'){const x=G.it[idLeit(b.dataset.d,b.dataset.c)];return toast(x&&!x.del?`${b.dataset.c} · ${dB(b.dataset.d).slice(0,5)}: nota ${notaTxt(x.nota)} (${x.pct>0?'+':''}${nf(x.pct,0)}%) · ${nf(x.novo)} kg (base ${nf(x.base)})`:`${b.dataset.c} · ${dB(b.dataset.d).slice(0,5)}: sem leitura`);}
+  if(a==='celGraf'){const x=G.it[idLeit(b.dataset.d,b.dataset.c)];return toast(x&&!x.del?`${b.dataset.c} · ${dB(b.dataset.d).slice(0,5)}: nota ${notaLt(x)} (${x.pct>0?'+':''}${nf(x.pct,0)}%) · ${nf(x.novo)} kg (base ${nf(x.base)})`:`${b.dataset.c} · ${dB(b.dataset.d).slice(0,5)}: sem leitura`);}
   if(a==='dataPasso'||a==='dataHoje'){const inp=$(b.dataset.alvo);if(!inp)return;inp.value=a==='dataHoje'?hojeKey():somaDias(inp.value||hojeKey(),+b.dataset.n);inp.dispatchEvent(new Event('change',{bubbles:true}));return;}
   if(a==='salvaCusto'){const dia=fv('dia'),v=fn('rs');if(!dia||!(v>0))return toast('Coloque a data e o valor');
     gPut({uid:novoId('cus'),tipo:'custo',lote:id,dia,cat:fv('cat'),desc:fv('desc'),rs:v});toast('Custo lançado');return gVoltar();}
