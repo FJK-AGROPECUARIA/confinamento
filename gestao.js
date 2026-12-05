@@ -4802,6 +4802,13 @@ function nfDoTexto(t){const T=String(t||'').replace(/\s+/g,' '),U=semAc(T);
   const re=/(\d{8})\s+(?:\d{3}\s+)?([1-7]\d{3})\s+([A-Za-z]{1,6})\s+([\d.]+(?:,\d+)?)\s+([\d.]+,\d{2,10})\s+([\d.]+,\d{2})/g;
   while((m=re.exec(T))){const antes=T.slice(Math.max(0,m.index-80),m.index).replace(/^.*V\.?\s*TOTAL\s*/i,'').replace(/^\d+\s+/,'').trim();
     itens.push({desc:antes,un:semAc(m[3]),qtd:numNF(m[4]),vTot:numNF(m[6])});}
+  /* modelo novo (DANFE com IBS/CBS): "DESCRIÇÃO … CST: 040 CFOP: 5102 46.240 KG 1,25 57.800,00" ou "… CST: 040 46.240 1,25 57.800,00 … CFOP: 5102 KG" */
+  if(!itens.length){const qN=v=>/^\d{1,3}(\.\d{3})+$/.test(v)?+v.replace(/\./g,''):numNF(v);
+    const dsc=i=>{let d=T.slice(0,i);const k=d.search(/VALOR DOS TRIBUTOS(?![\s\S]*VALOR DOS TRIBUTOS)/i);d=k>=0?d.slice(k+18):d.slice(-120);return d.replace(/\b(N\s+LT\.|LOTE|DATA FAB|\[NCM|CST:)[\s\S]*$/i,'').trim();};
+    const r3=/CST:\s*\d{2,3}\s+CFOP:\s*[1-7]\d{3}\s+([\d.]+(?:,\d+)?)\s+([A-Za-z]{1,6})\s+([\d.]+,\d{2,10})\s+([\d.]+,\d{2})/g;
+    while((m=r3.exec(T)))itens.push({desc:dsc(m.index),un:semAc(m[2]),qtd:qN(m[1]),vTot:numNF(m[4])});
+    if(!itens.length){const r4=/CST:\s*\d{2,3}\s+([\d.]+(?:,\d+)?)\s+([\d.]+,\d{2,10})\s+([\d.]+,\d{2})/g;
+      while((m=r4.exec(T))){const un=(T.slice(m.index).match(/CFOP:\s*[1-7]\d{3}\s+([A-Za-z]{1,6})\b/)||[])[1]||'';itens.push({desc:dsc(m.index),un:semAc(un),qtd:qN(m[1]),vTot:numNF(m[3])});}}}
   if(!itens.length){const r2=/\b(KG|KGS|TON|TN|T|SC|UN)\s+([\d.]+(?:,\d+)?)\s+([\d.]+,\d{2,10})\s+([\d.]+,\d{2})/g;while((m=r2.exec(U)))itens.push({desc:'',un:m[1],qtd:numNF(m[2]),vTot:numNF(m[4])});}
   let vNF=numNF((U.match(/VALOR\s+TOTAL\s+DA\s+NOTA[^0-9]{0,40}([\d.]+,\d{2})/)||[])[1]);
   if(!ok(vNF)){const v2=(U.match(/VLR\.?\s*NF\.?\s*R\$\s*([\d.,]+)/)||[])[1];if(v2)vNF=numNF(v2.replace(/\.(\d{2})$/,',$1'));}
