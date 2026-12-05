@@ -1414,7 +1414,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='526';
+const APP_VERSAO='527';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -2164,7 +2164,7 @@ function renderPrev(){
   pvIni();if(PV.t>0){$('pvTrato').value=String(PV.t);S.pvTrato=PV.t;}
   PV.per=false;$('pvData').innerHTML=navDiaHTML(PV,true);
   {const LO=window.LOC_OPS||[['T','Todos'],['C','Confinamento'],['P','Pasto']];$('linhas').innerHTML=selSetas('Local',LO,Math.max(0,LO.findIndex(o=>o[0]===linhaSel)),'data-pvlp','data-pvlsel');
-   const TO=[[0,'Todos os tratos']].concat(tratosAtivos().map(Number).sort((a,b)=>a-b).map(k=>[k,nomeTrato(k)]));$('pvTN').innerHTML=PV.per?'':selSetas('Escolher<br>trato',TO,Math.max(0,TO.findIndex(o=>o[0]===PV.t)),'data-pvtp','data-pvtsel');}
+   const TO=[[0,'Todos os tratos']].concat(tratosAtivos().map(Number).sort((a,b)=>a-b).map(k=>[k,nomeTrato(k)]));$('pvTN').innerHTML=PV.per?'':selSetas('Trato',TO,Math.max(0,TO.findIndex(o=>o[0]===PV.t)),'data-pvtp','data-pvtsel');}
   pvEstado();
   const ed=pvEditavel(),hoje=PV.dia===hojeKey()&&!PV.per,o=pvObj(),m=pvMapa(),edM=PV.ims&&ed&&!PV.per,ims=edM&&PV.t===0;
   /* previsto de amanhã: só na data de amanhã (sem coluna no dia de hoje) */
@@ -3098,9 +3098,9 @@ document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('.g
 ['change','input'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(()=>document.querySelectorAll('.gSelSetas select').forEach(selSync),0)));
 {let pend=0;new MutationObserver(()=>{if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;setasSel();document.querySelectorAll('.gSelSetas select').forEach(selSync);});}).observe(document.documentElement,{childList:true,subtree:true});}
 function histOpcoes(dois,extra){const a=[...new Set(tratosAtivos().concat(extra||[]).map(Number))].filter(k=>k>0).sort((x,y)=>x-y);
-  return (dois?[[-1,'Total do dia'],[0,'Todos os tratos (detalhado)']]:[[0,'Todos']]).concat(a.map(k=>[k,nomeTrato(k)]));}
+  return (dois?[[-1,'Total do dia'],[0,'Todos (detalhados)']]:[[0,'Todos']]).concat(a.map(k=>[k,nomeTrato(k)]));}
 function histNavHTML(t,dois,extra){const O=histOpcoes(dois,extra);let i=O.findIndex(o=>o[0]===t);if(i<0)i=0;
-  return `<div data-ops="${O.map(o=>o[0]).join(',')}">${selSetas('Escolher<br>trato',O,i,'data-hp','data-hsel')}</div>`;}
+  return `<div data-ops="${O.map(o=>o[0]).join(',')}">${selSetas('Trato',O,i,'data-hp','data-hsel')}</div>`;}
 $('hTN').addEventListener('click',e=>{const b=e.target.closest('[data-hp]');if(!b||b.disabled)return;const O=b.closest('[data-ops]').dataset.ops.split(',').map(Number);let i=O.indexOf(HD.t);if(i<0)i=0;HD.t=O[Math.max(0,Math.min(O.length-1,i+(+b.dataset.hp)))];renderHist();});
 $('hTN').addEventListener('change',e=>{const s_=e.target.closest('select[data-hsel]');if(!s_)return;HD.t=+s_.value;renderHist();});
 $('hPerBox').addEventListener('change',e=>{if(!e.target.matches('[data-dp]'))return;HD.per=e.target.checked;if(HD.per){HD.ini=HD.dia;HD.fim=HD.dia;}renderHist();
