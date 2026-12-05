@@ -1068,7 +1068,7 @@ body.naInicio .topoTxt h1{font-size:clamp(16px,5vw,28px)!important}
 .pvSplRow td{padding:4px 0 10px!important}.pvSpl{padding:10px 12px;border-radius:12px;background:#f1f8e9;border:1px solid #c5e1a5}.pvSplCab,.pvSplLin{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center}.pvSplCab{font-size:.75rem;font-weight:700;color:#5b6b7a;text-transform:uppercase;letter-spacing:.06em}.pvSplCab span:not(:first-child),.pvSplLin span{text-align:right;padding-right:8px}.pvSplLin{margin:4px 0}.pvSplLin b{white-space:nowrap}#tbPrev .pvSplLin input.cell{height:40px;width:100%!important;caret-color:auto;cursor:text}.pvSplLin.feito{color:#5b6b7a}.pvSplTot{margin:8px 0 4px}.pvSplTot .ok{color:#2e7d32;font-weight:700}.pvSplTot .bad{color:#c62828}.pvSpl .row{gap:8px;flex-wrap:nowrap!important}.pvSpl .row .mini{flex:1 1 0;min-width:0;white-space:nowrap;padding-left:6px;padding-right:6px}#tbPrev td.pvSplC,#tbPrev td.pvSplN{white-space:nowrap!important}.pvSplI.vazio{visibility:hidden;width:26px;height:24px}.pvSplC{text-decoration:none!important}
 /* Leitura de cocho (% IMS / kg): Fechar · Voltar · 💾 Salvar, sem Anterior/Próximo */
 .gCoG7Col.rep{cursor:pointer}.gCoG7Col.sel .gCoG7Bar{outline:3px solid #11253d;outline-offset:1px}
-#teclado .tecGSalvar{display:none;background:#2e6b2f;color:#fff;border-color:#2e6b2f;font-weight:800}#teclado.modoCo .tecAcoes4{grid-template-columns:repeat(3,minmax(0,1fr))!important}#teclado.modoCo [data-k="up"],#teclado.modoCo [data-k="ok"]{display:none}#teclado.modoCo .tecGSalvar{display:block}#teclado .tecGCancel{display:none;background:#c62828;color:#fff;border-color:#c62828;font-weight:800}#teclado.modoCo .tecGCancel{display:block}#teclado.modoCo [data-k="fechar"]{display:none}
+#teclado.modoPc .tecAcoes4{grid-template-columns:repeat(3,minmax(0,1fr))!important}#teclado.modoPc [data-k="up"],#teclado.modoPc [data-k="fechar"],#teclado.modoPc .tecGSalvar{display:none!important}#teclado.modoPc .tecGCancel{display:block!important}#teclado.modoPc [data-k="ok"]{background:#2e6b2f;border-color:#2e6b2f;color:#fff;font-weight:800}#teclado .tecGSalvar{display:none;background:#2e6b2f;color:#fff;border-color:#2e6b2f;font-weight:800}#teclado.modoCo .tecAcoes4{grid-template-columns:repeat(3,minmax(0,1fr))!important}#teclado.modoCo [data-k="up"],#teclado.modoCo [data-k="ok"]{display:none}#teclado.modoCo .tecGSalvar{display:block}#teclado .tecGCancel{display:none;background:#c62828;color:#fff;border-color:#c62828;font-weight:800}#teclado.modoCo .tecGCancel{display:block}#teclado.modoCo [data-k="fechar"]{display:none}
 #tecSalvaRow{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}#tecSalvaRow[hidden]{display:none}#tecSalvaRow .tecVerde{background:#2e6b2f;color:#fff;border-color:#2e6b2f;font-weight:800}#tecSalvaRow .tecVerm{background:#c62828;color:#fff;border-color:#c62828;font-weight:800}
 .pvSplC.guard .pvSplI{background:#2e6b2f}.pvSplC.guard .pvSplI svg *{stroke:#fff;fill:#fff}.pvSplC.guard .pvSplI svg line{fill:none}
 </style>
@@ -1414,7 +1414,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='528';
+const APP_VERSAO='529';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -2497,10 +2497,10 @@ function abrirTecGen(el){if(!el||el.dataset.trava==='1')return;{const sr=$('tecS
   tecGen.buf=tipo==='ims'||tipo==='ms'?imsDig(el.value):tipo==='brinco'?String(el.value||''):String(el.value||'').replace(/\D/g,'');tecGen.orig=tecGen.buf;
   {const up=document.querySelector('#teclado [data-k="up"],#teclado [data-k="abc"]');if(up){if(tipo==='brinco'){up.dataset.k='abc';up.textContent='ABC letras';}else{up.dataset.k='up';up.textContent='▲ Anterior';}}}
   document.querySelectorAll('#gBox input.sel').forEach(x=>x.classList.remove('sel'));
-  $('teclado').classList.toggle('modoCo',!!el.closest('.gCoNovo'));
+  $('teclado').classList.toggle('modoCo',!!el.closest('.gCoNovo'));$('teclado').classList.toggle('modoPc',tipo==='pmais'||tipo==='pmenos');{const okb=document.querySelector('#teclado [data-k="ok"]');if(okb)okb.textContent=(tipo==='pmais'||tipo==='pmenos')?'✓ OK':'Próximo ▼';}
   $('teclado').hidden=false;document.body.classList.add('comteclado');$('tecNome').textContent=tipo==='brinco'?'Brinco do animal':tipo==='ms'?'Nova MS (%)':c+(tipo==='ims'?' · % IMS':tipo==='pmais'?' · aumentar %':tipo==='pmenos'?' · diminuir %':' · kg/dia');tgMostra(false);
   requestAnimationFrame(()=>{try{const r=el.getBoundingClientRect(),vis=innerHeight-$('teclado').offsetHeight,mb=topoLivre();window.scrollBy({top:r.top-Math.max(mb,mb+(vis-mb)/2-r.height/2),behavior:'smooth'});}catch(x){}});}
-function fecharTecGen(){if(!tecGen)return;const el=tgCampo();if(el){el.classList.remove('sel');el.dispatchEvent(new Event('change',{bubbles:true}));}tecGen=null;$('teclado').hidden=true;$('teclado').classList.remove('modoCo');document.body.classList.remove('comteclado');{const ab=document.querySelector('#teclado [data-k="abc"]');if(ab){ab.dataset.k='up';ab.textContent='▲ Anterior';}}}
+function fecharTecGen(){if(!tecGen)return;const el=tgCampo();if(el){el.classList.remove('sel');el.dispatchEvent(new Event('change',{bubbles:true}));}tecGen=null;$('teclado').hidden=true;$('teclado').classList.remove('modoCo','modoPc');{const okb=document.querySelector('#teclado [data-k="ok"]');if(okb)okb.textContent='Próximo ▼';}document.body.classList.remove('comteclado');{const ab=document.querySelector('#teclado [data-k="abc"]');if(ab){ab.dataset.k='up';ab.textContent='▲ Anterior';}}}
 function teclarGen(k){if(!tecGen)return;
   if(k==='fechar'){fecharTecGen();return;}
   /* ✕ Cancelar (leitura): volta o valor de antes e fecha */
@@ -2511,6 +2511,7 @@ function teclarGen(k){if(!tecGen)return;
   if(k==='voltar'){tecGen.buf=tecGen.orig;tecGen.novo=true;tgMostra(true);return;}
   /* brinco com letra: fecha o teclado de números e abre o teclado do celular nesse campo (até sair da tela) */
   if(k==='abc'){const el=tgCampo();fecharTecGen();if(el){el.removeAttribute('data-tecg');el.setAttribute('inputmode','text');setTimeout(()=>{try{el.focus();const n=el.value.length;el.setSelectionRange(n,n);}catch(e){}},50);}return;}
+  if(k==='ok'&&(tecGen.tipo==='pmais'||tecGen.tipo==='pmenos')){fecharTecGen();return;}
   if(k==='ok'||k==='up'){const L=[...document.querySelectorAll(`#gBox input[data-tecg="${tecGen.tipo}"]`)].filter(x=>x.offsetParent!==null&&x.dataset.trava!=='1'),i=L.indexOf(tgCampo()),nx=L[i+(k==='ok'?1:-1)];
     if(nx){fecharTecGen();abrirTecGen(nx);}else if(k==='ok')fecharTecGen();return;}
   if(tecGen.novo&&k!=='del')tecGen.buf='';tecGen.novo=false;
@@ -3170,7 +3171,7 @@ function renderHist(){try{aplicarRenomesHist();}catch(e){}
       if(semT.has(c))return `<tr class="hSemLt"><td class="hora"></td><td class="c">${esc(c)}</td><td colspan="3" style="text-align:left;color:#5b6b7a;font-weight:700;white-space:nowrap">0 kg · sem trato neste dia</td></tr>`;
       if(semL.has(c))return `<tr class="hSemLt"><td class="hora"></td><td class="c">${esc(c)}</td><td colspan="3" style="text-align:left;color:#b26a00;font-weight:700;white-space:nowrap">⏳ falta leitura</td></tr>`;
       return `<tr><td class="hora"></td><td class="c">${esc(c)}</td><td>${fmt(pv)}</td><td><b>${x?fmt(fo):'—'}</b></td><td class="${classeDesv(dif,pv)}">${sgn(dif)}</td></tr>`;}).join('');
-    $('tbHist').innerHTML=cs.length?`<tr class="grp"><td colspan="5">${diaBR(pa)} · Dia todo (todos os tratos)</td></tr>`+totHTML(TP,TF,TF-TP)+lin:`<tr><td colspan="5" class="note" style="text-align:left">Nada previsto nem realizado nesse dia.</td></tr>`;if($('hEdFim'))$('hEdFim').innerHTML='';}
+    $('tbHist').innerHTML=cs.length?`<tr class="grp"><td colspan="5">${diaBR(pa)} · Total do dia (todos os tratos)</td></tr>`+totHTML(TP,TF,TF-TP)+lin:`<tr><td colspan="5" class="note" style="text-align:left">Nada previsto nem realizado nesse dia.</td></tr>`;if($('hEdFim'))$('hEdFim').innerHTML='';}
   else if(HD.per||HD.t===-1){selModo=false;const L=totaisPorCurral(regs),[pa,pb]=intervaloHist();
     $('tbHist').innerHTML=regs.length?`<tr class="grp"><td colspan="5">${HD.per?`Total do período · ${diaBR(pa)} a ${diaBR(pb)}`:`${diaBR(pa)} · Todos os tratos`}</td></tr>`+totHTML(p,f,f-p)+
       L.map(x=>`<tr><td class="hora">${x.n}×</td><td class="c">${esc(x.curral)}</td><td>${fmt(x.prev)}</td><td><b>${fmt(x.forn)}</b></td><td class="${classeDesv(x.forn-x.prev,x.prev)}">${sgn(x.forn-x.prev)}</td></tr>`).join(''):`<tr><td colspan="5" class="note" style="text-align:left">Nenhum registro nesse período.</td></tr>`;if($('hEdFim'))$('hEdFim').innerHTML='';}
