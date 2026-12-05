@@ -4336,6 +4336,12 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='cfgComp'){con
 /* ---------- Histórico › Batidas: o que foi carregado no vagão (previsto e carregado de cada ingrediente, data e hora) ---------- */
 window.batidasLista=(pa,pb,loc,t)=>gTodos('carga').filter(c=>c.dia>=pa&&c.dia<=pb&&(!loc||loc==='T'||c.local===loc||(!c.local&&false))&&(!t||+c.trato===+t||(c.tratos||[]).includes(+t)))
   .sort((a,b)=>(a.dia+(a.hora||'')).localeCompare(b.dia+(b.hora||'')));  // da primeira batida para a última
+/* Batidas · Total do dia: soma de todas as batidas do filtro, um total por insumo */
+window.batTotalHTML=L=>{if(!L.length)return '<p class="note">Nenhum carregamento neste filtro.</p>';
+  const m=new Map();L.forEach(c=>(c.itens||[]).forEach(x=>{const k=x.nome||'?',o=m.get(k)||{nome:k,p:0,r:0,temR:false};o.p+=+x.prev||0;if(ok(+x.real)){o.r+=+x.real;o.temR=true;}m.set(k,o);}));
+  const A=[...m.values()],tp=A.reduce((a,o)=>a+o.p,0),tr=A.reduce((a,o)=>a+o.r,0),d=tr-tp,cls=(dd,p)=>typeof classeDesv==='function'?classeDesv(dd,p):'';
+  return `<div class="tablebox"><table class="gTab"><thead><tr><th>Insumos</th><th>Previsto</th><th>Carreg.</th><th>Dif.</th></tr></thead><tbody>${A.map(o=>{const dd=o.r-o.p;return `<tr><td class="c">${esc(o.nome)}</td><td>${nf(o.p)}</td><td>${o.temR?nf(o.r):'—'}</td><td class="${o.temR?cls(dd,o.p):''}">${o.temR?(dd>0?'+':'')+nf(dd):''}</td></tr>`;}).join('')}
+    <tr class="grp"><td>Total geral</td><td>${nf(tp)}</td><td>${nf(tr)}</td><td class="${cls(d,tp)}">${(d>0?'+':'')+nf(d)}</td></tr></tbody></table></div>`;};
 /* Editar/Apagar batida: dois botões pequenos no fim da lista; tocou → escolhe a batida (window.HBSEL = 'ed' ou 'del') */
 window.HBSEL=null;
 window.batidasHTML=(L,mostrarDia,semApagar)=>{if(!L.length)return '<p class="note">Nenhum carregamento neste filtro.</p>';

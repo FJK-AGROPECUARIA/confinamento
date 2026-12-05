@@ -1414,7 +1414,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='527';
+const APP_VERSAO='528';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -3020,7 +3020,7 @@ function ligarTratoNav(box,st,mudou){box.addEventListener('click',e=>{const b=e.
   if(b.dataset.tt!=null)st.t=+b.dataset.tt;else{const nv=b.closest('[data-lista]'),a=nv?nv.dataset.lista.split(',').map(Number):tratosAtivos();if(!(st.t>0))st.t=a[0];else{const i=Math.max(0,a.indexOf(st.t));st.t=a[Math.max(0,Math.min(a.length-1,i+(+b.dataset.tp)))];}}mudou();});
   box.addEventListener('change',e=>{const s_=e.target.closest('select[data-tsel]');if(!s_||!s_.value)return;st.t=+s_.value;mudou();});}
 const HD={dia:null,per:false,ini:null,fim:null,t:-1};let localSel='T';
-function pintarFiltrosHist(){if($('hLocal'))$('hLocal').innerHTML=locNavHTML();if(!HD.dia){HD.dia=hojeKey();HD.ini=HD.fim=HD.dia;}if(hModo!=='T'&&HD.t===-1)HD.t=0;
+function pintarFiltrosHist(){if($('hLocal'))$('hLocal').innerHTML=locNavHTML();if(!HD.dia){HD.dia=hojeKey();HD.ini=HD.fim=HD.dia;}
   $('hData').innerHTML=navDiaHTML(HD,false,true);$('hPerBox').innerHTML=`<label class="dPer"><input type="checkbox" data-dp ${HD.per?'checked':''}> Período</label>`;
   const [ia,ib]=intervaloHist();$('hTN').innerHTML=HD.per?'':histNavHTML(HD.t,hModo==='T',HIST.filter(r=>r.dia>=ia&&r.dia<=ib).map(r=>+r.trato));}
 ligarNavDia($('hData'),HD,()=>renderHist());
@@ -3098,7 +3098,7 @@ document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('.g
 ['change','input'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(()=>document.querySelectorAll('.gSelSetas select').forEach(selSync),0)));
 {let pend=0;new MutationObserver(()=>{if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;setasSel();document.querySelectorAll('.gSelSetas select').forEach(selSync);});}).observe(document.documentElement,{childList:true,subtree:true});}
 function histOpcoes(dois,extra){const a=[...new Set(tratosAtivos().concat(extra||[]).map(Number))].filter(k=>k>0).sort((x,y)=>x-y);
-  return (dois?[[-1,'Total do dia'],[0,'Todos (detalhados)']]:[[0,'Todos']]).concat(a.map(k=>[k,nomeTrato(k)]));}
+  return [[-1,'Total do dia'],[0,'Todos (detalhados)']].concat(a.map(k=>[k,nomeTrato(k)]));}
 function histNavHTML(t,dois,extra){const O=histOpcoes(dois,extra);let i=O.findIndex(o=>o[0]===t);if(i<0)i=0;
   return `<div data-ops="${O.map(o=>o[0]).join(',')}">${selSetas('Trato',O,i,'data-hp','data-hsel')}</div>`;}
 $('hTN').addEventListener('click',e=>{const b=e.target.closest('[data-hp]');if(!b||b.disabled)return;const O=b.closest('[data-ops]').dataset.ops.split(',').map(Number);let i=O.indexOf(HD.t);if(i<0)i=0;HD.t=O[Math.max(0,Math.min(O.length-1,i+(+b.dataset.hp)))];renderHist();});
@@ -3144,7 +3144,7 @@ function renderHist(){try{aplicarRenomesHist();}catch(e){}
     const tp=L.reduce((a,c)=>a+c.itens.reduce((s,x)=>s+(+x.prev||0),0),0),tr=L.reduce((a,c)=>a+c.itens.reduce((s,x)=>s+(+x.real||0),0),0);
     $('hFaltaBox').hidden=true;$('hStat').classList.remove('st4');$('hPrevLbl').textContent='Previsto';$('hDifLbl').textContent='Diferença';
     $('hPrev').textContent=L.length?fmt(tp):'—';$('hReal').textContent=L.length?fmt(tr):'—';$('hDif').textContent=L.length?sgn(tr-tp):'—';$('hDif').className='num '+(L.length?classeDesv(tr-tp,tp):'');
-    $('hBatN').textContent=L.length?`${L.length} carregamento(s)`:'';$('hBat').innerHTML=window.batidasHTML?batidasHTML(L,pa!==pb):'';return;}
+    $('hBatN').textContent=L.length?`${L.length} carregamento(s)`:'';$('hBat').innerHTML=!HD.per&&HD.t===-1&&window.batTotalHTML?batTotalHTML(L):window.batidasHTML?batidasHTML(L,pa!==pb):'';return;}
   document.querySelectorAll('#hLocal button[data-loc]').forEach(b=>b.classList.toggle('sel',b.dataset.loc===localSel));
   const regs=filtrados();
   const p=prevRegsTotal(regs),f=regs.reduce((a,r)=>a+r.forn,0);   // previsto sem contar a compensação duas vezes
