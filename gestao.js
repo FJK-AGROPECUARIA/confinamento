@@ -3484,7 +3484,7 @@ function salvaCfg(){const c=JSON.parse(JSON.stringify(gCfg()));const t=fn('taxa'
 /* =====================================================================================
    EVENTOS
    ===================================================================================== */
-const SO_VER=new Set(['imgVenda','imgEnt','coGraf','msFP','msFLimpa','psP','imgPes','pdfPes','xlsPes','arqSel','arqTodos','arqNenhum','evolExp','arqLimpa','cfgSel','relExp','relSel','relVer','relAbre','relTelaExp','relGrafT','relModoT','grafTodos','relGrafExp','resLocP','relModo','relAtalho','estFilP','estFilLimpa','estMs','estIrRel','estVerMov','fornec','pgN','pgP','cfgGrp','perP','cfgAbaP','estInsExp','cbExp','cbRes','cbN','cbSal','cbPer','grafLocP','grafN','cmpModo','lotLocP','hNav','entPer','saiPer','loteTog','lotTodos','curGrp','coLocP','fzLocP','fzFotoVer','fzHN','fzHPdf','fzHImg','resPdf','resImg','resXls','insPdf','insImg','insXls','estPdf','estImg','estXls','estPerE','estOrd','nfVer','fzPdf','fzImgG','fzCur','fzLoc','fzImg','fzXls','fzXlsHist','cfgAba','coLoc','coAbre','coFecha','estPer','evLoc','evolN','imgDia','imgPer','imgComp','imgLote','pdfLote','imgVendas','pdfVendas','xlsVendas','pdfComp','xlsGraf','pdfGraf','racaAdd','racaRm','grafLoc','grafCur','celGraf','imgGraf','filtroLoc','dataPasso','dataHoje','voltar','ir','lote','raiz','compRel','compDia','xlsDia','xlsPer','xlsComp','xlsLote','perAtalho','nota','racAdd','racRm','notaAdd','notaRm','notaPadrao']);
+const SO_VER=new Set(['estAtPdf','estAtImg','estAtXls','imgVenda','imgEnt','coGraf','msFP','msFLimpa','psP','imgPes','pdfPes','xlsPes','arqSel','arqTodos','arqNenhum','evolExp','arqLimpa','cfgSel','relExp','relSel','relVer','relAbre','relTelaExp','relGrafT','relModoT','grafTodos','relGrafExp','resLocP','relModo','relAtalho','estFilP','estFilLimpa','estMs','estIrRel','estVerMov','fornec','pgN','pgP','cfgGrp','perP','cfgAbaP','estInsExp','cbExp','cbRes','cbN','cbSal','cbPer','grafLocP','grafN','cmpModo','lotLocP','hNav','entPer','saiPer','loteTog','lotTodos','curGrp','coLocP','fzLocP','fzFotoVer','fzHN','fzHPdf','fzHImg','resPdf','resImg','resXls','insPdf','insImg','insXls','estPdf','estImg','estXls','estPerE','estOrd','nfVer','fzPdf','fzImgG','fzCur','fzLoc','fzImg','fzXls','fzXlsHist','cfgAba','coLoc','coAbre','coFecha','estPer','evLoc','evolN','imgDia','imgPer','imgComp','imgLote','pdfLote','imgVendas','pdfVendas','xlsVendas','pdfComp','xlsGraf','pdfGraf','racaAdd','racaRm','grafLoc','grafCur','celGraf','imgGraf','filtroLoc','dataPasso','dataHoje','voltar','ir','lote','raiz','compRel','compDia','xlsDia','xlsPer','xlsComp','xlsLote','perAtalho','nota','racAdd','racRm','notaAdd','notaRm','notaPadrao']);
 /* ---------- apagar: sempre com senha (1010) e só o que ainda não foi usado ---------- */
 const H_=()=>typeof HIST!=='undefined'?HIST:[];
 function racUsoTxt(id){const r=G.it[id];if(!r)return '';const L=gTodos('lote').filter(l=>(l.rac||[]).some(h=>h.r===id)),B=gTodos('carga').filter(c=>c.racao===id||(r.nome&&c.racNome===r.nome));
@@ -3799,6 +3799,7 @@ $('gBox').addEventListener('click',e=>{
   if(a==='estMinSalva'){const x=JSON.parse(JSON.stringify(G.it[id])),v=gNum(($('gEstMinIn').value||'').trim());if(v>0)x.estMin=v;else delete x.estMin;gPut(x);toast(v>0?`Estoque mínimo: ${nf(v)} kg`:'Estoque mínimo tirado');return gRender();}
   if(a==='estInsExp')return estInsExp(id,b.dataset.o);
   if(a==='estPdf'||a==='estImg'||a==='estXls')return estExp(a==='estPdf'?'pdf':a==='estImg'?'img':'xls');
+  if(a==='estAtPdf'||a==='estAtImg'||a==='estAtXls')return estAtExp(a==='estAtPdf'?'pdf':a==='estAtImg'?'img':'xls');
   if(a==='insPrecoRm'){const i=JSON.parse(JSON.stringify(G.it[id]));i.precos=i.precos.filter(p=>p.desde!==b.dataset.d);gPut(i);return gRender();}
   if(a==='racAtiva'){const r=JSON.parse(JSON.stringify(G.it[id]));const usam=lotesAtivos().filter(l=>{const x=racaoEm(l,hojeKey());return x&&x.uid===id;}).length;
     if(!r.inativa&&usam&&!confirm(`${usam} lote(s) ainda usam esta ração. Inativar mesmo assim?`))return;r.inativa=!r.inativa;gPut(r);toast(r.inativa?'Ração inativada':'Ração reativada');return gRender();}
@@ -4666,7 +4667,23 @@ function tEstoque(){const I=gTodos('insumo').filter(i=>!i.inativo).sort(porNome)
     <div class="gEstBtns gEst3"><button class="gBtC gBtIc" data-g="ir" data-t="insumos"><i>🌽</i>Insumos</button><button class="gBtC gBtIc" data-g="ir" data-t="fornec"><i>🏢</i>Fornecedores</button><button class="gBtA gBtIc" data-g="estIrRel"><i>📋</i>Relatório</button></div>
     ${L.map(item).join('')||'<p class="note">Cadastre os insumos primeiro (Gestão › Insumos).</p>'}
     </section>
-  ${L.length?estMovHTML():''}`;}
+  ${L.length?estAtualHTML()+estMovHTML():''}`;}
+/* v533: Estoque atual — quantidade, valor por kg (preço médio) e valor total de cada produto */
+function estAtual(){const hj=hojeKey(),L=gTodos('insumo').filter(i=>!i.inativo).sort(porNome).map(i=>{const e=estoqueIns(i),pt=precoIns(i,hj),vk=ok(pt)?pt/1000:NaN,q=e.saldo;
+    return {nome:i.nome,q,vk,vt:q!=null&&ok(vk)?q*vk:NaN};});
+  return {L,qt:L.reduce((a,x)=>a+(x.q>0?x.q:0),0),vt:L.reduce((a,x)=>a+(ok(x.vt)?x.vt:0),0),d:dB(hj)};}
+function estAtualHTML(){const D=estAtual(),ab=gMinAb.has('estAt');
+  return `<section class="panel gMinz${ab?' aberto':''}" data-min-k="estAt"><div class="curhead gMinzCab"><h2>📦 Estoque atual</h2><span class="note">${rs(D.vt)}</span><em class="gGrpDica">${ab?'clique para fechar':'clique para abrir'}</em></div>
+    <div class="row compart fz3"><button class="verde" data-g="estAtPdf">📄 PDF</button><button class="verde" data-g="estAtImg">🖼 Foto</button><button class="verde" data-g="estAtXls">📊 Excel</button></div>
+    <div class="tablebox"><table class="gTab"><thead><tr><th>Produto</th><th>Quantidade</th><th>Valor por kg</th><th>Valor total</th></tr></thead><tbody>
+    ${D.L.map(x=>`<tr><td class="c">${esc(x.nome)}</td><td class="${x.q<0?'bad':''}">${x.q==null?'—':nf(x.q)+' kg'}</td><td>${ok(x.vk)?rs(x.vk):'—'}</td><td>${ok(x.vt)?rs(x.vt):'—'}</td></tr>`).join('')}
+    <tr class="grp"><td>Total</td><td>${nf(D.qt)} kg</td><td>${D.qt>0?rs(D.vt/D.qt):'—'}</td><td>${rs(D.vt)}</td></tr></tbody></table></div>
+    <p class="note">Valor por kg = preço médio das entradas (ou o preço do cadastro do insumo).</p></section>`;}
+function estAtExp(tipo){const D=estAtual(),nome=`Estoque atual ${D.d.replace(/\//g,'-')}`;
+  if(tipo==='xls')return gExcel(nome,[['Estoque atual',['Produto','Quantidade (kg)','Valor por kg (R$)','Valor total (R$)'],D.L.map(x=>[xc(x.nome),xc(x.q==null?NaN:x.q,'int'),xc(x.vk,'rs'),xc(x.vt,'rs')]).concat([[xc('Total'),xc(D.qt,'int'),xc(D.qt>0?D.vt/D.qt:NaN,'rs'),xc(D.vt,'rs')]]),[26,16,17,18]]]);
+  window.__expPdf=tipo==='pdf';
+  return enviarImg(`FJK - Estoque atual - ${D.d}`,[{cab:`Estoque atual · ${D.d}`,cols:[['Produto',320,'l'],['Quantidade',190,'r'],['Valor por kg',170,'r'],['Valor total',200,'r']],
+    linhas:D.L.map(x=>[x.nome,x.q==null?'—':nf(x.q)+' kg',ok(x.vk)?rs(x.vk):'—',ok(x.vt)?rs(x.vt):'—']),total:['TOTAL',nf(D.qt)+' kg',D.qt>0?rs(D.vt/D.qt):'—',rs(D.vt)]}],nome);}
 /* todas as movimentações do estoque (todos os produtos), com período e ordem */
 /* período: um seletor com setas (7, 30, 60 dias, Tudo ou Período escolhendo as datas) */
 const PER_OPS=[[7,'Últimos 7 dias'],[30,'Últimos 30 dias'],[60,'Últimos 60 dias'],[0,'Todos'],[-1,'Escolher datas']];
