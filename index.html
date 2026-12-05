@@ -1414,7 +1414,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='524';
+const APP_VERSAO='525';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -2488,17 +2488,17 @@ const tgCampo=()=>tecGen?document.querySelector(tecGen.q):null;
 /* % com 2 casas automáticas: % IMS da leitura e % MS (3400 → 34,00) */
 const tgDec2=()=>tecGen.tipo==='ims'||tecGen.tipo==='ms';
 const tgTxt=()=>tgDec2()?imsTxt(tecGen.buf):tecGen.buf;
-const tgUnid=t=>tgDec2()?t+' %':tecGen.tipo==='brinco'?t:t+' kg';
+const tgUnid=t=>tgDec2()?t+' %':tecGen.tipo==='brinco'?t:tecGen.tipo==='pmais'?'+'+t+' %':tecGen.tipo==='pmenos'?'−'+t+' %':t+' kg';
 function tgMostra(dispara){const el=tgCampo(),t=tgTxt();if(el){el.value=t;el.classList.add('sel');if(dispara)el.dispatchEvent(new Event('input',{bubbles:true}));}
   $('tecValor').textContent=t?tgUnid(t):'—';const v=$('tecVoltar');if(v)v.disabled=tecGen.buf===tecGen.orig;}
 function abrirTecGen(el){if(!el||el.dataset.trava==='1')return;{const sr=$('tecSalvaRow');if(sr)sr.hidden=true;}if(tecIdx!=null)fecharTeclado();if(tecGen)fecharTecGen();
-  const tipo=el.dataset.tecg,chave=tipo==='ims'?'ims':'kg',c=el.dataset[chave];
+  const tipo=el.dataset.tecg,chave=tipo==='ims'?'ims':(tipo==='pmais'||tipo==='pmenos')?'pc':'kg',c=el.dataset[chave];
   tecGen={tipo,q:`#gBox input[data-tecg="${tipo}"][data-${chave}="${CSS.escape(c)}"]`,c,buf:'',orig:'',novo:true};
   tecGen.buf=tipo==='ims'||tipo==='ms'?imsDig(el.value):tipo==='brinco'?String(el.value||''):String(el.value||'').replace(/\D/g,'');tecGen.orig=tecGen.buf;
   {const up=document.querySelector('#teclado [data-k="up"],#teclado [data-k="abc"]');if(up){if(tipo==='brinco'){up.dataset.k='abc';up.textContent='ABC letras';}else{up.dataset.k='up';up.textContent='▲ Anterior';}}}
   document.querySelectorAll('#gBox input.sel').forEach(x=>x.classList.remove('sel'));
   $('teclado').classList.toggle('modoCo',!!el.closest('.gCoNovo'));
-  $('teclado').hidden=false;document.body.classList.add('comteclado');$('tecNome').textContent=tipo==='brinco'?'Brinco do animal':tipo==='ms'?'Nova MS (%)':c+(tipo==='ims'?' · % IMS':' · kg/dia');tgMostra(false);
+  $('teclado').hidden=false;document.body.classList.add('comteclado');$('tecNome').textContent=tipo==='brinco'?'Brinco do animal':tipo==='ms'?'Nova MS (%)':c+(tipo==='ims'?' · % IMS':tipo==='pmais'?' · aumentar %':tipo==='pmenos'?' · diminuir %':' · kg/dia');tgMostra(false);
   requestAnimationFrame(()=>{try{const r=el.getBoundingClientRect(),vis=innerHeight-$('teclado').offsetHeight,mb=topoLivre();window.scrollBy({top:r.top-Math.max(mb,mb+(vis-mb)/2-r.height/2),behavior:'smooth'});}catch(x){}});}
 function fecharTecGen(){if(!tecGen)return;const el=tgCampo();if(el){el.classList.remove('sel');el.dispatchEvent(new Event('change',{bubbles:true}));}tecGen=null;$('teclado').hidden=true;$('teclado').classList.remove('modoCo');document.body.classList.remove('comteclado');{const ab=document.querySelector('#teclado [data-k="abc"]');if(ab){ab.dataset.k='up';ab.textContent='▲ Anterior';}}}
 function teclarGen(k){if(!tecGen)return;
@@ -2506,7 +2506,7 @@ function teclarGen(k){if(!tecGen)return;
   /* ✕ Cancelar (leitura): volta o valor de antes e fecha */
   if(k==='gcancel'){tecGen.buf=tecGen.orig;tgMostra(true);fecharTecGen();return;}
   /* 💾 Salvar: aplica o valor, fecha e salva a leitura deste curral */
-  if(k==='gsalvar'){const el=tgCampo(),bx=el&&el.closest('.gCoNovo'),c=el&&(el.dataset.ims||el.dataset.kg);fecharTecGen();
+  if(k==='gsalvar'){const el=tgCampo(),bx=el&&el.closest('.gCoNovo'),c=el&&(el.dataset.ims||el.dataset.kg||el.dataset.pc);fecharTecGen();
     setTimeout(()=>{const sb=bx&&bx.isConnected?bx.querySelector('[data-g="salvaCocho1"]'):c?document.querySelector(`#gBox [data-g="salvaCocho1"][data-c="${CSS.escape(c)}"]`):null;if(sb){window.__tecTs=0;sb.click();}},60);return;}
   if(k==='voltar'){tecGen.buf=tecGen.orig;tecGen.novo=true;tgMostra(true);return;}
   /* brinco com letra: fecha o teclado de números e abre o teclado do celular nesse campo (até sair da tela) */
@@ -2515,7 +2515,7 @@ function teclarGen(k){if(!tecGen)return;
     if(nx){fecharTecGen();abrirTecGen(nx);}else if(k==='ok')fecharTecGen();return;}
   if(tecGen.novo&&k!=='del')tecGen.buf='';tecGen.novo=false;
   if(k==='del')tecGen.buf=tecGen.buf.slice(0,-1);else if(k==='limpar')tecGen.buf='';
-  else if(/^\d$/.test(k)){const max=tecGen.tipo==='ims'?4:tecGen.tipo==='ms'?5:tecGen.tipo==='brinco'?15:6;if(tecGen.buf.length<max)tecGen.buf=tgDec2()?imsDig(tecGen.buf+k):(tecGen.buf==='0'&&tecGen.tipo!=='brinco'?'':tecGen.buf)+k;}
+  else if(/^\d$/.test(k)){const max=tecGen.tipo==='pmais'||tecGen.tipo==='pmenos'?3:tecGen.tipo==='ims'?4:tecGen.tipo==='ms'?5:tecGen.tipo==='brinco'?15:6;if(tecGen.buf.length<max)tecGen.buf=tgDec2()?imsDig(tecGen.buf+k):(tecGen.buf==='0'&&tecGen.tipo!=='brinco'?'':tecGen.buf)+k;}
   tgMostra(true);}
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('#gBox input[data-tecg]');if(!el)return;e.preventDefault();el.blur();abrirTecGen(el);});
 document.addEventListener('pointerdown',e=>{if(tecGen&&!e.target.closest('#teclado,#gBox input[data-tecg]'))fecharTecGen();},true);
@@ -4787,5 +4787,13 @@ button.xlsAz{background:#1565c0!important;border-color:#1565c0!important;color:#
 .uLstOps{display:flex;flex-direction:column;gap:2px}.uLstOps button{display:flex!important;align-items:center;gap:8px;border:0!important;border-radius:8px!important;padding:7px 8px!important;text-align:left;font-size:.88rem!important;background:#fff!important;color:#1d2b22!important;width:100%!important;margin:0!important;min-height:0!important}.uLstOps button.sel{background:#eef5e6!important}
 .uLstOps .ck{width:20px;height:20px;flex:none;border:2px solid #9aa4ab;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;color:#fff}.uLstOps button.sel .ck{background:#1f8f4e;border-color:#1f8f4e}.uLstBusca{min-height:38px;padding:6px 10px}
 .gEstMs{display:flex!important;justify-content:space-between;align-items:center;width:100%!important;margin:0!important;text-align:left;cursor:pointer}.gEstMs>span:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gEstMsSeta{color:#2e6b2f;font-size:.8rem;margin-left:8px}</style>
+<style id="v525-pliv">/* leitura: quadrado do % livre depois do +4 e do −4 */
+.gNotas .gPLiv{display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #b9c4cc;border-radius:12px;padding:2px;min-width:0;background:#fff}
+.gNotas .gPLiv.mais{border-color:#c5d98a}.gNotas .gPLiv.menos{border-color:#f0b3b3}
+.gNotas .gPLiv input{width:100%;border:0!important;background:transparent!important;text-align:center;font-weight:800;font-size:1.05em;padding:4px 0!important;min-height:0!important;box-shadow:none!important}
+.gNotas .gPLiv.mais input{color:#2e6b2f}.gNotas .gPLiv.menos input{color:#c62828}
+.gNotas .gPLiv small{font-size:.55em;color:#7d8790;line-height:1}
+.gNotas .gPLiv.sel.mais{background:#2e6b2f;border-style:solid;border-color:#2e6b2f}.gNotas .gPLiv.sel.menos{background:#c62828;border-style:solid;border-color:#c62828}
+.gNotas .gPLiv.sel input,.gNotas .gPLiv.sel small{color:#fff!important}</style>
 </body>
 </html>

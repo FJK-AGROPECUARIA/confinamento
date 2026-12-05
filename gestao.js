@@ -2003,14 +2003,16 @@ function cochoCurrais(dia){const set=new Set();const A=gTodos('lote').filter(l=>
   return [...set].filter(Boolean).sort(alfa);}
 const prevTotal=c=>Object.values(S.prev||{}).reduce((a,m)=>a+(typeof m[c]==='number'?m[c]:0),0);
 const notaTxt=n=>n==null||n===''?'IMS':(n>0?'+':'')+nf(n,0);   // leitura só por % IMS (sem nota)
-const notaLt=x=>x&&x.semTrato?'0 kg':notaTxt(x&&x.nota);   // leitura salva com 0 kg = sem trato no dia
+const notaLt=x=>x&&x.semTrato?'0 kg':x&&x.pctLiv&&x.nota==null?(+x.pct>0?'+':'')+nf(+x.pct,0)+'%':notaTxt(x&&x.nota);   // leitura salva com 0 kg = sem trato no dia
 /* notas em duas linhas: em cima 0, +1, +2… ; embaixo −1, −2… (cada uma debaixo da sua positiva) */
-function gradeNotas(notas,nota,c){const cima=notas.filter(x=>x.n>=0).sort((a,b)=>a.n-b.n),baixo=notas.filter(x=>x.n<0).sort((a,b)=>b.n-a.n);
+function gradeNotas(notas,nota,c,pp,trv){const cima=notas.filter(x=>x.n>=0).sort((a,b)=>a.n-b.n),baixo=notas.filter(x=>x.n<0).sort((a,b)=>b.n-a.n);
   const tem0=cima.length&&cima[0].n===0,cols=Math.max(cima.length,baixo.length+(tem0?1:0),1);
   const bt=x=>`<button class="${x.n===nota?'sel':''} ${x.p>0?'mais':x.p<0?'menos':''}" data-g="nota" data-c="${esc(c)}" data-n="${x.n}" title="${esc(x.t)}">${notaTxt(x.n)}<small>${x.p>0?'+':''}${nf(x.p,0)}%</small></button>`;
   /* o 0 ocupa a 1ª coluna nas duas linhas e fica no meio, na altura entre positivos e negativos */
   const z=tem0?bt(cima[0]).replace('<button class="','<button style="grid-column:1;grid-row:1 / span 2;align-self:center" class="gZero '):'',pos=tem0?cima.slice(1):cima;
-  return `<div class="gNotas" style="grid-template-columns:repeat(${cols},1fr)">${z}${pos.map(bt).join('')}${'<span></span>'.repeat(Math.max(0,cols-(tem0?1:0)-pos.length))}${baixo.map(bt).join('')}</div>`;}
+  /* v525: último quadrado de cada linha: digita o % livre (em cima aumenta, embaixo diminui) */
+  const n1=cols-(tem0?1:0),inp=(sg)=>{const v=pp!=null&&(sg>0?pp>0:pp<0)?nf(Math.abs(pp),0):'';return `<label class="gPLiv ${sg>0?'mais':'menos'}${v?' sel':''}"><input class="cell num" inputmode="none" readonly data-tecg="${sg>0?'pmais':'pmenos'}" data-pc="${esc(c)}"${trv?' data-trava="1"':''} value="${v?(sg>0?'+':'−')+v:''}" placeholder="${sg>0?'+':'−'} %"><small>${sg>0?'aumentar':'diminuir'}</small></label>`;};
+  return `<div class="gNotas" style="grid-template-columns:repeat(${cols+1},1fr)">${z}${pos.map(bt).join('')}${'<span></span>'.repeat(Math.max(0,n1-pos.length))}${inp(1)}${baixo.map(bt).join('')}${'<span></span>'.repeat(Math.max(0,n1-baixo.length))}${inp(-1)}</div>`;}
 /* leitura: hoje edita; amanhã libera quando o trato de hoje terminar; leituras antigas não mudam */
 function leitPode(dia){const hj=hojeKey();if(dia===hj)return {ok:true};
   if(dia===somaDias(hj,1)){if(window.prevApi&&prevApi.diaFinalizado(hj))return {ok:true};const lb=G.it['libleit_'+hj];if(lb&&!lb.del)return {ok:true};
@@ -2061,8 +2063,8 @@ function tCocho(t){
     const lt=G.it[idLeit(dia,c)];
     /* leitura já salva pela nota (sem kg digitado à mão): recalcula o kg com a base de agora (mesmo % IMS com o peso de hoje) em vez de repetir o kg antigo */
     const ltAuto=lt&&!lt.del&&lt.nota!=null&&!(+lt.ims>0)&&!lt.semTrato&&!(Array.isArray(lt.split)&&lt.split.length)&&(!lt.baseM||lt.baseM==='ontem'||lt.baseM==='dia')&&!leitTravada(dia,c)&&ok(+lt.base)&&+lt.base>0&&Math.abs(+lt.novo-(+lt.base)*(1+(+lt.pct||0)/100))<=10;
-    const sel=GT.sel[c]||(lt&&!lt.del?(ltAuto?{n:lt.nota}:{n:lt.nota,kg:lt.novo,ims:lt.ims}):null);
-    const nota=sel&&sel.n!=null?sel.n:null,cn=notas.find(x=>x.n===nota);
+    const sel=GT.sel[c]||(lt&&!lt.del?(lt.pctLiv&&lt.nota==null?{n:null,pp:+lt.pct,kg:leitTravada(dia,c)?lt.novo:undefined}:ltAuto?{n:lt.nota}:{n:lt.nota,kg:lt.novo,ims:lt.ims}):null);
+    const nota=sel&&sel.n!=null?sel.n:null,cn=notas.find(x=>x.n===nota)||(sel&&sel.n==null&&sel.pp!=null&&ok(+sel.pp)?{n:null,p:+sel.pp,liv:true}:null);
     const sug=cn?arred(base*(1+cn.p/100),cfg.arred,cn.p<0?-1:1):null,kg=sel&&ok(sel.kg)?sel.kg:sug;
     const ant=[3,2,1].map(i=>{const x=hC(somaDias(dia,-i)).lx;return x?notaLt(x):'·';}).join('  ');
     const pvT=L.reduce((a,l)=>a+cabPres(l,dia)*pesoEm(l,dia),0),msF=(()=>{let w=0,t=0;L.forEach(l=>{const r=racaoEm(l,dia),cp=r&&compRacao(r,dia);if(cp){w+=cabPres(l,dia);t+=cabPres(l,dia)*cp.ms/100;}});return w?t/w:NaN;})();
@@ -2086,7 +2088,7 @@ function tCocho(t){
       /* nota marcada agora (ainda sem salvar) já mostra o previsto do dia; mudou a nota, a barra azul acompanha */
       /* % IMS do previsto pela nota = % IMS da base × (1 + %nota), sem o arredondamento do kg (curral pequeno: 1 kg pesa mais) */
       const biHj=baseIms(c,dia),imsNota=cn&&!(sel&&ok(sel.kg))&&base>0&&biHj>0?base*(1+cn.p/100)/biHj:null;
-      const ltD=sel&&(sel.n!=null||sel.ims>0)&&ok(kg)&&kg>0?{novo:kg,nota:sel.n,ims:sel.ims>0?+sel.ims:imsNota}:lt&&!lt.del?lt:null,comHj=!!ltD,ds=[];for(let i=comHj?6:7;i>=(comHj?0:1);i--)ds.push(somaDias(dia,-i));
+      const ltD=sel&&(sel.n!=null||sel.ims>0||sel.pp!=null)&&ok(kg)&&kg>0?{novo:kg,nota:sel.n,ims:sel.ims>0?+sel.ims:imsNota}:lt&&!lt.del?lt:null,comHj=!!ltD,ds=[];for(let i=comHj?6:7;i>=(comHj?0:1);i--)ds.push(somaDias(dia,-i));
       const D=ds.map(d=>{const h=hC(d),lx=h.lx,bi=h.bi;
         if(d===dia&&ltD&&dia>=hojeKey()){const kp=+ltD.novo||0;return {d,ms:h.ms,nota:ltD.nota!=null?+ltD.nota:null,kg:kp,ims:ltD.ims>0?+ltD.ims:(kp&&bi?kp/bi:NaN),prev:true};}
         const kgd=h.kg;return {d,ms:h.ms,nota:lx&&lx.nota!=null?+lx.nota:null,kg:kgd,ims:kgd&&bi?kgd/bi:NaN};});
@@ -2114,7 +2116,7 @@ function tCocho(t){
       const l1=[cab?`${nf(cab)} cab`:'',cats?esc(cats):''].filter(Boolean).join(' · '),l2=[rcs?esc(rcs):'',ok(pm)&&pm>0?nf(pm)+' kg proj.':''].filter(Boolean).join(' · ');
       return `<b class="gCoL1">${l1}</b>${l2?`<span class="gCoL2">${l2}</span>`:''}`;})()}</span></div>${lt&&!lt.del&&(GT.coAberto||{})[c]?`<button type="button" class="mini gCoFecha" data-g="coFecha" data-c="${esc(c)}" aria-label="Recolher">▲</button>`:''}</div>${graf7}
       ${trv?'<p class="gCoROtxt">🔒 Trato feito neste dia: não pode alterar.</p>':''}
-      ${gradeNotas(notas,nota,c)}
+      ${gradeNotas(notas,nota,c,sel&&sel.pp!=null?+sel.pp:null,trv)}
       <div class="gCoNovo"><b class="gCoPct">% IMS</b><input class="cell num gCoImsIn" inputmode="none" readonly data-tecg="ims" data-ims="${esc(c)}"${trv?' data-trava="1"':''} value="${sel&&sel.ims>0?nf(+sel.ims,2):''}" placeholder="${(()=>{const q=ok(kg)&&window.gImsDe?gImsDe(c,dia,kg):null;return q?nf(q,2):'%';})()}"><input class="cell num" inputmode="none" readonly data-tecg="kg" data-kg="${esc(c)}" value="${kg!=null?kg:''}" placeholder="kg/dia"${trv?' data-trava="1"':''}>${pode.ok&&!trv&&coTrN(c)>1?`<button type="button" class="gCoTrBt${GT.coTr&&GT.coTr[c]?' on':''}" data-g="coTratos" data-c="${esc(c)}" aria-label="Dividir entre os tratos"><svg width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#2e6b2f" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:middle"><g fill="#2e6b2f" stroke="none" font-size="8" font-weight="800" font-family="system-ui,sans-serif"><text x="3" y="10.5">1</text><text x="3" y="18.5">2</text><text x="3" y="26.5">3</text></g><line x1="11" y1="8" x2="27" y2="8"/><line x1="11" y1="16" x2="22" y2="16"/><line x1="11" y1="24" x2="18" y2="24"/></svg></button>`:''}${pode.ok&&!trv?`<button type="button" class="gCoSalva" data-g="salvaCocho1" data-c="${esc(c)}" aria-label="Salvar este curral">💾</button>`:''}</div>${pode.ok&&!trv&&GT.coTr&&GT.coTr[c]?coTrHTML(c,kg):''}</div>`;}).join('');
   return `<section class="panel"><h2 class="gH2Bt"><span>Leitura de cocho</span>${rows&&pode.ok?'<button type="button" class="gSalvaTop" data-g="salvaCocho">💾 Salvar leitura de cocho</button>':''}</h2>
     ${navData('gCoDia',dia,'')}
@@ -2479,11 +2481,11 @@ function salvaCocho(so){
     if(s&&s.n==null&&!(s.ims>0)){if(lt&&!lt.del){gDel(lt.uid);rm++;
       /* apaga também o previsto que a leitura gerou (só dos tratos que ainda não foram fornecidos) */
       const feitos=new Set((typeof HIST!=='undefined'?HIST:[]).filter(r=>r.dia===dia&&r.curral===c).map(r=>+r.trato));
-      for(let k=1;k<=(prevApi.MAXT||8);k++){if(feitos.has(k))continue;const m=obj[String(k)];if(m&&c in m){delete m[c];ap++;}}}return;}const nota=s?s.n:(lt&&!lt.del?lt.nota:null),ims=s?(s.ims>0?+s.ims:null):(lt&&!lt.del&&lt.ims>0?+lt.ims:null);if(nota==null&&!ims)return;
+      for(let k=1;k<=(prevApi.MAXT||8);k++){if(feitos.has(k))continue;const m=obj[String(k)];if(m&&c in m){delete m[c];ap++;}}}return;}const nota=s?s.n:(lt&&!lt.del?lt.nota:null),ims=s?(s.ims>0?+s.ims:null):(lt&&!lt.del&&lt.ims>0?+lt.ims:null),pLiv=nota==null&&!ims?(s?(s.pp!=null&&ok(+s.pp)?+s.pp:null):(lt&&!lt.del&&lt.pctLiv?+lt.pct:null)):null;if(nota==null&&!ims&&pLiv==null)return;
     const cn=cfg.notas.find(x=>x.n===nota);
     const bs=(GT.base||{})[c]||(lt&&!lt.del&&lt.baseM?{m:lt.baseM,d:lt.baseDia}:null)||{m:'ontem'};
     const sp=GT.coTr&&GT.coTr[c]&&GT.coTr[c].kg&&ok(kg)&&kg>0?GT.coTr[c].kg.slice():(lt&&!lt.del&&Array.isArray(lt.split)&&ok(kg)&&Math.round(lt.split.reduce((a,v)=>a+v,0))===Math.round(kg)?lt.split:null);
-    gPut({uid:idLeit(dia,c),tipo:'leitura',dia,curral:c,nota,ims,hora:new Date().toTimeString().slice(0,5),pct:cn?cn.p:0,base:+el.dataset.base||0,baseM:bs.m,baseDia:bs.m==='dia'?bs.d:null,novo:ok(kg)?kg:null,msF:+el.dataset.msf||1,split:sp||null});n++;
+    gPut({uid:idLeit(dia,c),tipo:'leitura',dia,curral:c,nota,ims,hora:new Date().toTimeString().slice(0,5),pct:cn?cn.p:pLiv!=null?pLiv:0,pctLiv:pLiv!=null?true:null,base:+el.dataset.base||0,baseM:bs.m,baseDia:bs.m==='dia'?bs.d:null,novo:ok(kg)?kg:null,msF:+el.dataset.msf||1,split:sp||null});n++;
     if(ok(kg)&&kg>0){const antes=JSON.stringify(Object.keys(obj).map(k=>(obj[k]||{})[c]));aplicaPrev(c,kg,obj);if(sp)coTrAplica(c,obj,sp,dia);if(JSON.stringify(Object.keys(obj).map(k=>(obj[k]||{})[c]))!==antes)ap++;}});
   /* botão geral: salva tudo — também reaplica no previsto as leituras já salvas (currais recolhidos) */
   let nSalvas=0;if(!so){gTodos('leitura').forEach(lt=>{if(lt.dia!==dia||lt.del)return;const c=nAt(lt.curral);if(feitosC.has(c)||leitTravada(dia,c))return;if(typeof curralAtivo==='function'&&!curralAtivo(c,dia))return;
@@ -3887,6 +3889,15 @@ $('gBox').addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matche
   const pi=t.closest('.gCoNovo')&&t.closest('.gCoNovo').querySelector('input[data-ims]'),lt=G.it[idLeit(dia,c)],n0=GT.sel[c]?GT.sel[c].n:(lt&&!lt.del?lt.nota:null);
   const q=kg>0&&window.gImsDe?gImsDe(c,dia,kg):null,qr=q?Math.round(q*100)/100:null;if(pi){pi.value=qr?nf(qr,2):'';pi.placeholder='%';}
   const nb=kg>0?notaPerto(t.closest('.gCocho'),kg):null;GT.sel[c]={n:nb!=null?nb:n0,ims:(nb!=null?nb:n0)==null?qr:null,kg:kg>0?kg:null};});
+/* v525: % livre (quadrado depois do +4 / −4): em cima aumenta, embaixo diminui; mostra o kg na hora e o gráfico ao fechar o teclado */
+$('gBox').addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('input[data-tecg="pmais"],input[data-tecg="pmenos"]'))return;const c=t.dataset.pc,sg=t.dataset.tecg==='pmais'?1:-1,dia=GT.dia||hojeKey();
+  const card=t.closest('.gCocho'),dig=String(t.value||'').replace(/\D/g,''),v=dig?+dig:null;GT.sel=GT.sel||{};
+  card&&card.querySelectorAll(`input[data-tecg="${sg>0?'pmenos':'pmais'}"]`).forEach(o=>{o.value='';o.closest('.gPLiv')&&o.closest('.gPLiv').classList.remove('sel')});
+  card&&card.querySelectorAll('.gNotas [data-g="nota"].sel').forEach(b=>b.classList.remove('sel'));
+  t.value=v!=null?(sg>0?'+':'−')+v:'';t.closest('.gPLiv')&&t.closest('.gPLiv').classList.toggle('sel',v!=null);
+  if(v==null){GT.sel[c]={n:null};return;}const p=sg*v;GT.sel[c]={n:null,pp:p};
+  const base=card?+card.dataset.base:0,kgI=card&&card.querySelector('input[data-kg]');if(base>0&&kgI){const kg=arred(base*(1+p/100),gCfg().arred,p<0?-1:1);kgI.value=kg;const pi=card.querySelector('input[data-ims]');if(pi){pi.value='';const q=window.gImsDe?gImsDe(c,dia,kg):null;pi.placeholder=q?nf(q,2):'%';}}});
+$('gBox').addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('input[data-tecg="pmais"],input[data-tecg="pmenos"]'))return;const y=window.scrollY;gRender();window.scrollTo({top:y});});
 /* digitou o kg/dia ou o % IMS: marca sozinha a nota que dá o valor mais próximo (a partir da base do curral) */
 function notaPerto(card,kg){if(!card||!(kg>0))return null;const base=+card.dataset.base;if(!(base>0))return null;let best=null;
   gCfg().notas.forEach(o=>{const v=base*(1+o.p/100);if(!best||Math.abs(v-kg)<Math.abs(best.v-kg))best={n:o.n,v};});
