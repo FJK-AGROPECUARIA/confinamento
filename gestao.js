@@ -2605,8 +2605,60 @@ function imagemGrafIms(pdf){const fim=GT.dia,D=dadosGrafIms(fim);if(!D.linhas.le
 function xlsGrafIms(){const D=dadosGrafIms(GT.dia);const cab=['Curral'].concat(D.dias.map(d=>dB(d).slice(0,5)),['Média']);
   gExcel(`IMS realizado ate ${dB(GT.dia).replace(/\//g,'-')}`,[['% IMS',cab,D.linhas.map(o=>[xc(o.c)].concat(o.cel.map(x=>x?xc(x.im,'dec'):xc('')),[xc(o.med,'dec')])),[16].concat(D.dias.map(()=>8),[9])],
     ['Kg realizado',cab.slice(0,-1),D.linhas.map(o=>[xc(o.c)].concat(o.cel.map(x=>x?xc(x.kg,'int'):xc('')))),[16].concat(D.dias.map(()=>9))]]);}
+/* v539: Gráfico de consumo kg e % IMS (barras, igual ao da leitura de cocho) — um gráfico por curral, 7/10/15/30 dias ou período (até 90) */
+function dadosGrafBar(fim){const B=dadosGrafIms(fim),ix=gIndice(),hj=hojeKey(),r2=v=>Math.round(v*100)/100;
+  const cur=B.linhas.map(o=>{const c=o.c;let ant=(()=>{const d0=somaDias(B.dias[0],-1),kg=ix.get(d0+'|'+c)||0,bi=kg?baseIms(c,d0):0;return kg&&bi?kg/bi:NaN;})();
+    const D=B.dias.map(d=>{let kg=ix.get(d+'|'+c)||0,bi=baseIms(c,d),ims=kg&&bi?kg/bi:NaN,prev=false;
+      if(d>=hj){const lt=G.it[idLeit(d,c)];if(lt&&!lt.del&&+lt.novo>0){kg=+lt.novo;ims=lt.ims>0?+lt.ims:(bi?kg/bi:NaN);prev=true;}}
+      const v=kg&&ok(ims)&&ok(ant)&&ant>0?(r2(ims)===r2(ant)?0:(ims/ant-1)*100):NaN;if(kg&&ok(ims))ant=ims;return {d,kg,ims,var:v,prev};});
+    const L=gTodos('lote').filter(l=>curralEm(l,fim)===c&&cabPres(l,fim)>0),cab=L.reduce((a,l)=>a+cabPres(l,fim),0),cats=[...new Set(L.map(l=>catNorm(l.cat)||l.nome).filter(Boolean))].join(', ');
+    const V=D.filter(x=>x.kg&&ok(x.ims)&&!x.prev);
+    return {c,D,info:[cab?nf(cab)+' cab':'',cats].filter(Boolean).join(' · '),mKg:V.length?V.reduce((a,x)=>a+x.kg,0)/V.length:NaN,mIms:V.length?V.reduce((a,x)=>a+x.ims,0)/V.length:NaN};}).filter(o=>o.D.some(x=>x.kg));
+  return {dias:B.dias,todos:B.todos,linhas:cur};}
+const barAlt=D=>{const IM=D.filter(x=>x.kg&&ok(x.ims)).map(x=>x.ims),mn=IM.length?Math.min(...IM):0,mx=IM.length?Math.max(...IM):0,mk=Math.max(1,...D.map(x=>x.kg));
+  return x=>ok(x.ims)&&mx>0?(mx>mn?Math.round(55+(x.ims-mn)/(mx-mn)*45):100):Math.max(55,Math.round(x.kg/mk*100));};
+const barVarTxt=v=>!ok(v)?'':Math.abs(v)<0.05?'<i class="gCoG7Var eq">0,0%</i>':`<i class="gCoG7Var ${v>0?'up':'dn'}">${v>0?'▲ +':'▼ '}${v.toFixed(1).replace('.',',')}%</i>`;
+function barCurralHTML(o){const D=o.D,alt=barAlt(D),n=D.length;
+  return `<div class="gCoG7 gBarCur"><div class="gCoG7Tit">${esc(o.c)}${o.info?` <span class="gBarInfo">· ${esc(o.info)}</span>`:''}${ok(o.mKg)?` <span class="gBarMed">média ${nf(o.mKg)} kg · ${pc(o.mIms,2)}</span>`:''}</div>
+    <div class="gBarRol"><div class="gCoG7Bars" style="grid-template-columns:repeat(${n},minmax(${n>10?54:0}px,1fr));${n>10?`min-width:${n*58}px;`:''}padding-top:34px!important">${D.map(x=>{const h=x.kg?alt(x):0;
+      return `<div class="gCoG7Col"><div class="gCoG7Area">${x.kg&&ok(x.var)?`<span class="gCoG7VarW" style="bottom:calc(${h}% + 3px)">${barVarTxt(x.var)}</span>`:''}${x.prev?`<small class="gCoG7Pv" style="bottom:calc(${h}% + ${ok(x.var)?17:2}px)">previsto</small>`:''}<div class="gCoG7Bar${x.kg?'':' vazio'}${x.prev?' gCoG7Prev':''}" style="height:${x.kg?h:100}%">${x.kg?`<div class="gCoBx gCoBxIms"><small>IMS</small><b>${ok(x.ims)?pc(x.ims,2):'—'}</b></div><div class="gCoBx gCoBxKg"><small>KG</small><b>${nf(x.kg)}</b></div>`:'<span>sem<br>trato</span>'}</div></div><small>${diaBR(x.d).slice(0,5)}</small></div>`;}).join('')}</div></div></div>`;}
+function tCochoGrafBar(fim){const D=dadosGrafBar(fim);setTimeout(()=>document.querySelectorAll('#gBox .gBarRol').forEach(b=>{b.scrollLeft=b.scrollWidth;}),30);
+  return `${voltar('Leitura de cocho')}<section class="panel"><h2>Gráfico de consumo kg e % IMS · ${gGrafN} dias</h2>
+    ${navData('gGrafDia',fim,'Até o dia')}
+    ${grafLocNav()}
+    ${grafNBts(fim)}
+    ${D.linhas.length?`<div class="row compart fz3"><button class="verde" data-g="pdfGraf">📄 PDF</button><button class="verde" data-g="imgGraf">🖼 Foto</button><button class="verde" data-g="xlsGraf">📊 Excel</button></div>`:''}
+    ${grafTodosBts(D)}
+    <div class="gChips">${D.todos.map(c=>`<button data-g="grafCur" data-c="${esc(c)}" class="${gGrafOff.has(c)?'':'sel'}">${esc(c)}</button>`).join('')}</div>
+    ${D.linhas.length?D.linhas.map(barCurralHTML).join('')+`<p class="note">Barra = kg realizado no dia, com o % IMS (MS ÷ peso vivo projetado). ▲/▼ = variação do % IMS em relação ao dia anterior. Azul tracejado = previsto de hoje (leitura de cocho).</p>`:'<p class="note">Nenhum trato nesse período.</p>'}</section>`;}
+/* imagem: um bloco por curral; muitos currais ou muitos dias viram mais de uma página */
+async function imagemGrafBar(pdf){const fim=GT.dia,D=dadosGrafBar(fim);if(!D.linhas.length)return toast('Nada para mostrar');
+  const n=D.dias.length,cw=n<=10?96:n<=15?74:62,esq=20,W=Math.max(820,esq*2+cw*n),bh=290,top=92,s0=2,maxPx=14e6;
+  const s=(W*s0*(top+bh)*s0)>maxPx?1:s0,porPag=Math.max(1,Math.floor(maxPx/(W*s*bh*s))-1),pags=[];for(let i=0;i<D.linhas.length;i+=porPag)pags.push(D.linhas.slice(i,i+porPag));
+  const rr=(x,a,b,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);};
+  const blobs=[];for(let p=0;p<pags.length;p++){const P=pags[p],H=top+bh*P.length+40,cv=document.createElement('canvas');cv.width=W*s;cv.height=H*s;const x=cv.getContext('2d');x.scale(s,s);
+    x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#11253d';x.fillRect(0,0,W,72);x.fillStyle='#a7bc09';x.fillRect(0,72,W,5);
+    x.textAlign='left';x.fillStyle='#fff';x.font='bold 22px Arial';x.fillText(`Gráfico de consumo kg e % IMS · ${n} dias`,16,32);x.font='bold 13px Arial';x.fillStyle='#c8dd1e';x.fillText(`${dB(D.dias[0])} a ${dB(fim)} · Gestão de Tratos · FJK${pags.length>1?` · página ${p+1} de ${pags.length}`:''}`,16,56);
+    P.forEach((o,r)=>{const y0=top+bh*r,alt=barAlt(o.D),aT=y0+70,aH=170;
+      x.textAlign='left';x.fillStyle='#2e6b2f';x.font='bold 17px Arial';x.fillText(o.c,esq,y0+24);const w0=x.measureText(o.c).width;
+      x.fillStyle='#5d6b7a';x.font='13px Arial';x.fillText([o.info,ok(o.mKg)?`média ${nf(o.mKg)} kg · ${pc(o.mIms,2)}`:''].filter(Boolean).join(' · '),esq+w0+10,y0+24);
+      o.D.forEach((d,i)=>{const cx=esq+cw*i,bw=cw-8,bx=cx+4,h=d.kg?alt(d)/100*aH:aH,by=aT+aH-h;
+        if(!d.kg){x.fillStyle='#eeeeee';rr(x,bx,aT,bw,aH,6);x.fill();x.fillStyle='#888';x.font='11px Arial';x.textAlign='center';x.fillText('sem trato',bx+bw/2,aT+aH/2);}
+        else{x.fillStyle=d.prev?'#90caf9':'#2e6b2f';rr(x,bx,by,bw,h,6);x.fill();if(d.prev){x.setLineDash([5,4]);x.strokeStyle='#1565c0';x.lineWidth=2;rr(x,bx,by,bw,h,6);x.stroke();x.setLineDash([]);}
+          const bxw=bw-10,bxx=bx+5;x.fillStyle='#fff';rr(x,bxx,by+6,bxw,34,5);x.fill();x.fillStyle=d.prev?'#1565c0':'#2e6b2f';x.textAlign='center';x.font='bold 9px Arial';x.fillText('IMS',bx+bw/2,by+17);x.font=`bold ${cw<70?12:14}px Arial`;x.fillText(ok(d.ims)?pc(d.ims,2):'—',bx+bw/2,by+34);
+          x.fillStyle='#dde3e8';rr(x,bxx,by+44,bxw,34,5);x.fill();x.fillStyle='#11253d';x.font='bold 9px Arial';x.fillText('KG',bx+bw/2,by+55);x.font=`bold ${cw<70?12:14}px Arial`;x.fillText(nf(d.kg),bx+bw/2,by+72);
+          let ty=by-6;if(ok(d.var)){const v=d.var,eq=Math.abs(v)<0.05;x.fillStyle=eq?'#1565c0':v>0?'#2e7d32':'#c62828';x.font=`bold ${cw<70?10:12}px Arial`;x.fillText(eq?'0,0%':(v>0?'▲ +':'▼ ')+v.toFixed(1).replace('.',',')+'%',bx+bw/2,ty);ty-=14;}
+          if(d.prev){x.fillStyle='#1565c0';x.font='bold 10px Arial';x.fillText('PREVISTO',bx+bw/2,ty);}}
+        x.fillStyle='#5d6b7a';x.font='12px Arial';x.textAlign='center';x.fillText(diaBR(d.d).slice(0,5),bx+bw/2,aT+aH+18);});
+      x.strokeStyle='#e3e8dc';x.lineWidth=1;x.beginPath();x.moveTo(esq,y0+bh-8);x.lineTo(W-esq,y0+bh-8);x.stroke();});
+    x.textAlign='left';x.fillStyle='#5d6b7a';x.font='12px Arial';x.fillText('Barra = kg realizado no dia, com o % IMS (MS ÷ peso vivo projetado) · ▲/▼ = variação do % IMS em relação ao dia anterior · azul tracejado = previsto de hoje',16,H-16);
+    blobs.push(await new Promise(r=>cv.toBlob(r,'image/png')));}
+  const nm=`Grafico de barras consumo kg e IMS ${dB(fim).replace(/\//g,'-')}`;
+  try{if(pdf)return await compartilharArquivo(await pngsParaPdf(blobs),nm+'.pdf','application/pdf');await compartilharVarios(blobs,blobs.map((b,i)=>nm+(blobs.length>1?` (${i+1})`:'')+'.png'));}catch(e){toast(pdf?'Não consegui gerar o PDF':'Não consegui gerar a imagem');}}
+function xlsGrafBar(){const D=dadosGrafBar(GT.dia),L=[];D.linhas.forEach(o=>o.D.forEach(x=>{if(x.kg)L.push([xc(o.c),xc(x.d,'dia'),xc(x.prev?'Previsto':'Realizado'),xc(x.kg,'int'),xc(x.ims,'dec'),xc(ok(x.var)?x.var/100:NaN,'pct')]);}));
+  gExcel(`Consumo kg e IMS ate ${dB(GT.dia).replace(/\//g,'-')}`,[['Consumo kg e % IMS',['Curral','Data','Tipo','Kg','% IMS','Variação % IMS'],L,[16,11,11,10,9,14]]]);}
 function tCochoGraf(t){if(!t._ini){t._ini=1;gGrafOff.clear();}   /* ao abrir o gráfico, todos os currais começam marcados */
-  if(t.o)GT.o=t.o;const fim=t.dia||GT.dia||hojeKey();GT.dia=fim;if(GT.o==='ims')return tCochoGrafIms(fim);const D=dadosGraf(fim);
+  if(t.o)GT.o=t.o;const fim=t.dia||GT.dia||hojeKey();GT.dia=fim;if(GT.o==='ims')return tCochoGrafIms(fim);if(GT.o==='bar')return tCochoGrafBar(fim);const D=dadosGraf(fim);
   const cab=D.dias.map(d=>`<th>${d.slice(8)}<small>${d.slice(5,7)}</small></th>`).join('');
   const rows=D.linhas.map(o=>{const ns=o.cel.filter(x=>x&&x.nota!=null&&!x.semTrato),med=ns.length?ns.reduce((a,x)=>a+x.nota,0)/ns.length:NaN;
     return `<tr><th class="gHc${/^P-/.test(o.c)?' p':''}" title="${esc(o.c)}">${esc(o.c.replace(/^P-/,''))}</th>${o.cel.map((x,i)=>{if(!x)return `<td class="vazio" data-g="celGraf" data-c="${esc(o.c)}" data-d="${D.dias[i]}">·</td>`;const [bg,fg]=corNota(x.pct);
@@ -2977,6 +3029,7 @@ const REL_PER=[
   ['efForn','Eficiência de fornecimento','acerto do fornecido em relação ao previsto, dia a dia: total e cada curral'],
   ['grafNota','Gráfico de notas','notas da leitura de cocho de cada curral, dia a dia no período (até 90 dias)'],
   ['perLote','Consumo e custo por lote','MN, MS/cab/dia, % IMS e custo de cada lote; insumos usados'],
+  ['grafBar','Gráfico de consumo kg e %IMS','kg realizado e % IMS de cada curral em barras, dia a dia no período (até 90 dias)'],
   ['grafIms','Gráfico de %IMS','% IMS realizado de cada curral, dia a dia no período (até 90 dias)'],
   ['comp','Comparativo de lotes','todos os lotes lado a lado (não depende da data)'],
   ['estMov','Estoque · movimentações','entradas, saídas e consumo de cada produto no período'],
@@ -3000,9 +3053,9 @@ function relFaixa(){const hj=hojeKey(),b=GT.rFim||hj,a=GT.rIni||somaDias(b,-6);r
 function relExpSel(){const ks=new Set(relLista().map(x=>x[0]));return relExpSel0().filter(x=>ks.has(x));}
 function relExpSel0(){const per=relModo()==='per',k=relSelK();if(window.__relExpVer&&window.__relExpVer[k])return window.__relExpVer[k];const c=gCfg();return Array.isArray(c[k])?c[k]:relBal()?relLista().map(x=>x[0]):(per?['tratosPC','perLote']:['tratosC','indices','estoque']);}
 /* lista de relatórios (fora da seleção): todos juntos, cada um abre com os filtros que precisa */
-const REL_LISTA=['tratosPJ','tratosPC','batidasP','efFab','efForn','grafNota','fezes','resumo','indices','grafIms','perLote','lotes','comp','pesagens','faltRel','estoque','insumos','estMov','vendas'];
+const REL_LISTA=['tratosPJ','tratosPC','batidasP','efFab','efForn','grafNota','fezes','resumo','indices','grafBar','grafIms','perLote','lotes','comp','pesagens','faltRel','estoque','insumos','estMov','vendas'];
 /* datas de cada relatório: só por período · só por dia · sem data (o resto: por dia ou por período) */
-const REL_SO_PER=new Set(['tratosPJ','tratosPC','batidasP','efFab','efForn','grafIms','grafNota','faltRel','perLote','pesagens','vendas','estMov']),REL_SO_DIA=new Set(['resumo','indices','fezes','estoque']),REL_SEM_DATA=new Set(['lotes','insumos','comp']);
+const REL_SO_PER=new Set(['tratosPJ','tratosPC','batidasP','efFab','efForn','grafBar','grafIms','grafNota','faltRel','perLote','pesagens','vendas','estMov']),REL_SO_DIA=new Set(['resumo','indices','fezes','estoque']),REL_SEM_DATA=new Set(['lotes','insumos','comp']);
 function tRels(t){const per=relModo()==='per',dia=(t&&t.dia)||hojeKey(),[ini,fim]=relFaixa(),sel=relExpSel(),selM=!!(t&&t.relSel),ab=t&&t.relAb,bal0=relBal(),LST=!selM&&!bal0?REL_LISTA.map(k=>REL_DIA.concat(REL_PER).find(x=>x[0]===k)).filter(Boolean):relLista(),ck=per?ini+'|'+fim:dia;
   if(ab&&!selM&&relBal()&&relVerCache.k!==ab+'|'+ck+relGrafSig(ab))setTimeout(relVerCarregar,60);
   const abre=k=>REL_ABRE[k]?`<button type="button" class="mini gRelAbre" data-g="ir" data-t="${REL_ABRE[k]}"${per?` data-ini="${ini}" data-fim="${fim}"`:` data-dia="${dia}"`}>abrir a tela completa ›</button>`:'';
@@ -3582,9 +3635,9 @@ $('gBox').addEventListener('click',e=>{
   if(a==='grafLoc'){gLocG=b.dataset.l;return gRender();}
   if(a==='grafCur'){const c=b.dataset.c;if(gGrafOff.has(c))gGrafOff.delete(c);else gGrafOff.add(c);return gRender();}
   if(a==='imgLinIms')return imagemLinIms();if(a==='pdfLinIms')return imagemLinIms(true);if(a==='xlsLinIms')return xlsLinIms();
-  if(a==='grafTodos'){if(b.dataset.v==='0')(GT.o==='ims'||(GT.t!=='cochoGraf'&&GT.relAb==='grafIms')?dadosGrafIms:dadosGraf)(GT.dia||hojeKey()).todos.forEach(c=>gGrafOff.add(c));else gGrafOff.clear();return gRender();}
-  if(a==='imgGraf')return GT.o==='ims'?imagemGrafIms():imagemGraf();
-  if(a==='pdfGraf')return GT.o==='ims'?imagemGrafIms(true):imagemGraf(true);
+  if(a==='grafTodos'){if(b.dataset.v==='0')(GT.o==='ims'||GT.o==='bar'||(GT.t!=='cochoGraf'&&/^graf(Ims|Bar)$/.test(GT.relAb||''))?dadosGrafIms:dadosGraf)(GT.dia||hojeKey()).todos.forEach(c=>gGrafOff.add(c));else gGrafOff.clear();return gRender();}
+  if(a==='imgGraf')return GT.o==='bar'?imagemGrafBar():GT.o==='ims'?imagemGrafIms():imagemGraf();
+  if(a==='pdfGraf')return GT.o==='bar'?imagemGrafBar(true):GT.o==='ims'?imagemGrafIms(true):imagemGraf(true);
   if(a==='celGraf'&&GT.o==='ims'){const c=b.dataset.c,d=b.dataset.d,kg=gIndice().get(d+'|'+c)||0,bi=kg?baseIms(c,d):0;return toast(kg?`${c} · ${dB(d).slice(0,5)}: ${nf(kg)} kg realizado · ${bi?pc(kg/bi,2)+' IMS':'sem peso'}`:`${c} · ${dB(d).slice(0,5)}: sem trato`);}
   if(a==='celGraf'){const x=G.it[idLeit(b.dataset.d,b.dataset.c)];return toast(x&&!x.del?`${b.dataset.c} · ${dB(b.dataset.d).slice(0,5)}: nota ${notaLt(x)} (${x.pct>0?'+':''}${nf(x.pct,0)}%) · ${nf(x.novo)} kg (base ${nf(x.base)})`:`${b.dataset.c} · ${dB(b.dataset.d).slice(0,5)}: sem leitura`);}
   if(a==='dataPasso'||a==='dataHoje'){const inp=$(b.dataset.alvo);if(!inp)return;inp.value=a==='dataHoje'?hojeKey():somaDias(inp.value||hojeKey(),+b.dataset.n);inp.dispatchEvent(new Event('change',{bubbles:true}));return;}
@@ -3602,7 +3655,7 @@ $('gBox').addEventListener('click',e=>{
   if(a==='simSalva')return simSalva();if(a==='simCancela'){gPilha.pop();GT={t:'simul'};gRender();window.scrollTo({top:0});return;}if(a==='simArq')return simArq(b.dataset.o);if(a==='simApaga'){gDel(id);toast('Simulação apagada');return gRender();}
   if(a==='imgEnt')return imgEntrada(id,b.dataset.eid||'');
   if(a==='pdfLote')return imgLote(id,true);
-  if(a==='xlsGraf')return GT.o==='ims'?xlsGrafIms():xlsGraf();
+  if(a==='xlsGraf')return GT.o==='bar'?xlsGrafBar():GT.o==='ims'?xlsGrafIms():xlsGraf();
   if(a==='xlsPer')return xlsPer();
   if(a==='xlsComp')return xlsComp();
   if(a==='xlsLote')return xlsLote(id);
@@ -5563,7 +5616,7 @@ const REL_DIA=[
   ['insumos','Insumos','preço e estoque de cada insumo']];
 /* títulos dos grupos na lista de Relatórios (juntando os do mesmo assunto) */
 const REL_GRP={tratosJ:'🐂 Tratos',tratosC:'🐂 Tratos',batidas:'🐂 Tratos',tratosPC:'🐂 Tratos',tratosPJ:'🐂 Tratos',batidasP:'🐂 Tratos',efFab:'🐂 Tratos',efForn:'🐂 Tratos',
-  grafNota:'🔍 Leitura de cocho e fezes',grafIms:'📊 Consumo, índices e lotes',fezes:'🔍 Leitura de cocho e fezes',
+  grafNota:'🔍 Leitura de cocho e fezes',grafBar:'📊 Consumo, índices e lotes',grafIms:'📊 Consumo, índices e lotes',fezes:'🔍 Leitura de cocho e fezes',
   resumo:'📊 Consumo, índices e lotes',indices:'📊 Consumo, índices e lotes',relDia:'📊 Consumo, índices e lotes',lotes:'📊 Consumo, índices e lotes',perLote:'📊 Consumo, índices e lotes',comp:'📊 Consumo, índices e lotes',
   estoque:'📦 Estoque e insumos',insumos:'📦 Estoque e insumos',estMov:'📦 Estoque e insumos',vendas:'💰 Vendas',pesagens:'📊 Consumo, índices e lotes',faltRel:'📊 Consumo, índices e lotes'};
 function relDiaFmt(){const f=gCfg().relDiaFmt;return f==='img'||f==='xls'?f:'pdf';}   /* formato do botão 📤 Relatórios do dia (Config. › Relatórios) */
@@ -5598,7 +5651,7 @@ async function relDiaGerar(k,dia){const GT0=GT,gL=gLoc;
 /* Gestão › Relatórios: gera um relatório marcado no formato escolhido (pdf, img ou xls) e espera o arquivo sair */
 async function relExpGerar(k,dia,fmt,ini,fim){const GT0=GT,gL=gLoc,cap=window.__capArq,n0=cap.length,pdf=fmt==='pdf',img=fmt==='img',xls=fmt==='xls',gN0=gGrafN;
   /* gráficos no modo Por período: vão do De ao Até (até 90 dias) */
-  if(/^graf(Ims|Nota)$/.test(k)&&relModo()==='per'&&ini&&fim){dia=fim;gGrafN=Math.max(2,Math.min(90,difDias(ini,fim)+1));}
+  if(/^graf(Ims|Nota|Bar)$/.test(k)&&relModo()==='per'&&ini&&fim){dia=fim;gGrafN=Math.max(2,Math.min(90,difDias(ini,fim)+1));}
   const espera=async()=>{for(let w=0;w<40&&cap.length===n0;w++)await new Promise(r=>setTimeout(r,150));};
   let pula=false;
   const espera2=async n=>{for(let w=0;w<50&&cap.length<n0+n;w++)await new Promise(r=>setTimeout(r,150));};   /* gráficos: espera as linhas e o quadro */
@@ -5622,6 +5675,7 @@ async function relExpGerar(k,dia,fmt,ini,fim){const GT0=GT,gL=gLoc,cap=window.__
     case 'confBal':GT={t:'cfg',cbDia:dia};await confBatExp(fmt);break;
     case 'confRes':await confResumoPer(fmt,dia,dia);break;
     /* gráficos: a tela dos gráficos só é usada no instante de montar a imagem e volta logo (enquanto a imagem fica pronta, a pessoa pode mexer nos filtros sem perder o que marcou) */
+    case 'grafBar':{const G1={t:'cochoGraf',dia,o:'bar'};GT=G1;try{if(!dadosGrafBar(dia).linhas.length){pula=true;break;}if(xls)xlsGrafBar();else await imagemGrafBar(pdf);}finally{GT=GT0;}break;}
     case 'grafNota':case 'grafIms':{const ims=k==='grafIms',G1={t:'cochoGraf',dia,o:ims?'ims':'nota'};if(!(ims?dadosGrafIms:dadosGraf)(dia).linhas.length){pula=true;break;}
       GT=G1;if(xls){try{ims?xlsGrafIms():xlsGraf();}finally{GT=GT0;}break;}
       try{imagemLinIms(pdf);}finally{GT=GT0;}await espera2(1);GT=G1;try{ims?imagemGrafIms(pdf):imagemGraf(pdf);}finally{GT=GT0;}await espera2(2);break;}
@@ -5641,7 +5695,7 @@ async function relExpGerar(k,dia,fmt,ini,fim){const GT0=GT,gL=gLoc,cap=window.__
 var relVerSeq=0,relVerCache={k:"",h:""};
 /* gráficos de notas e %IMS nos relatórios: tipo (quadro ou linhas), dias, local e currais mudam a imagem (entram na chave do cache) */
 var gRelGrafT='q';
-const relGrafSig=k=>/^graf(Ims|Nota)$/.test(k||'')?`|${gGrafN}|${gLocG}|${[...gGrafOff].sort().join(',')}`:/^ef(Fab|Forn)$/.test(k||'')?`|${gLocG}|${[...EF_OFF[k]].sort().join(',')}`:'';
+const relGrafSig=k=>/^graf(Ims|Nota|Bar)$/.test(k||'')?`|${gGrafN}|${gLocG}|${[...gGrafOff].sort().join(',')}`:/^ef(Fab|Forn)$/.test(k||'')?`|${gLocG}|${[...EF_OFF[k]].sort().join(',')}`:'';
 /* ---------- eficiência de fabricação (carregamentos) e de fornecimento (tratos) ----------
    acerto do dia = 100% − (Σ |realizado − previsto| ÷ Σ previsto); errar 3% para mais ou para menos dá 97% */
 const EF_OFF={efFab:new Set(),efForn:new Set()};
@@ -5687,7 +5741,7 @@ function xlsEfic(k,ini,fim){const D=efDados(k,ini,fim),L=D.linhas.filter(o=>o.ce
   const tab=f=>L.map(o=>[xc(o.c)].concat(o.cel.map(x=>x?xc(f(x),f===efFx.ac?'dec':'int'):xc('')),[xc(f===efFx.ac?o.med:o.cel.filter(Boolean).reduce((a,x)=>a+f(x),0),f===efFx.ac?'dec':'int')]));
   gExcel(`${efTit(k)} ${dB(D.dias[0]).replace(/\//g,'-')} a ${dB(D.dias[D.dias.length-1]).replace(/\//g,'-')}`,[['Acerto %',cab,tab(efFx.ac),[18].concat(D.dias.map(()=>8),[9])],['Previsto kg',cab,tab(efFx.p),[18].concat(D.dias.map(()=>9),[11])],['Realizado kg',cab,tab(efFx.r),[18].concat(D.dias.map(()=>9),[11])]]);}
 const efFx={ac:x=>x.im,p:x=>Math.round(x.p),r:x=>Math.round(x.r)};
-function relGrafCtl(k,dia){const D=(k==='grafIms'?dadosGrafIms:dadosGraf)(dia);
+function relGrafCtl(k,dia){const D=(k==='grafIms'||k==='grafBar'?dadosGrafIms:dadosGraf)(dia);
   return `<div class="gRelGrafCtl">${relModo()==='per'?'':`<p class="gRelRot">Dias até a data</p>${grafNBts(dia,true)}`}${grafLocNav()}
     ${grafTodosBts(D)}
     <div class="gChips">${D.todos.map(c=>`<button data-g="grafCur" data-c="${esc(c)}" class="${gGrafOff.has(c)?'':'sel'}">${esc(c)}</button>`).join('')}</div></div>`;}
@@ -5699,7 +5753,7 @@ async function relVerCarregar(){const box=document.getElementById('gRelVer');if(
   const b2=document.getElementById('gRelVer');if(!b2||seq!==relVerSeq||GT.relAb!==k)return;
   const grf=relGrafSig(k)&&!/^ef(Fab|Forn)$/.test(k)&&GT.t==='relTela',bts=p=>`<div class="row compart fz3 expTopo"><button class="verde" data-g="relGrafExp" data-p="${p}" data-o="pdf">📄 PDF</button><button class="verde" data-g="relGrafExp" data-p="${p}" data-o="img">🖼 Foto</button><button class="verde" data-g="relGrafExp" data-p="${p}" data-o="xls">📊 Excel</button></div>`;
   if(grf)F.sort((a,b)=>(/linhas/i.test(b.name)?1:0)-(/linhas/i.test(a.name)?1:0));   /* linhas primeiro, quadro depois */
-  const h=F.length&&grf?F.map(f=>{const lin=/linhas/i.test(f.name);return `<div class="gRelGrafBloco"><h3 class="gSubT">${lin?'📈 Gráfico de linhas':'▦ Quadro por dia'}</h3>${bts(lin?'lin':'quad')}<img src="${URL.createObjectURL(f)}" alt="${esc(f.name)}"></div>`;}).join('')
+  const h=F.length&&grf?F.map(f=>{const lin=/linhas/i.test(f.name),bar=/barras/i.test(f.name);return `<div class="gRelGrafBloco"><h3 class="gSubT">${bar?'📊 Gráfico de barras':lin?'📈 Gráfico de linhas':'▦ Quadro por dia'}</h3>${bar&&f!==F.find(g=>/barras/i.test(g.name))?'':bts(bar?'bar':lin?'lin':'quad')}<img src="${URL.createObjectURL(f)}" alt="${esc(f.name)}"></div>`;}).join('')
     :F.length?F.map(f=>`<img src="${URL.createObjectURL(f)}" alt="${esc(f.name)}">`).join(''):(per?'<p class="note">Sem dados nesse período.</p>':'<p class="note">Sem dados nessa data.</p>');
   relVerCache={k:k+'|'+ck+relGrafSig(k),h};b2.innerHTML=h;}
 window.relVerCarregar=relVerCarregar;
@@ -5726,8 +5780,9 @@ document.addEventListener('click',e=>{const im=e.target.closest('#gRelVer img');
 /* exportar só um dos gráficos (linhas ou quadro) com os filtros da tela */
 function relGrafExp(p,fmt){const k=GT.relAb,ims=k==='grafIms',per=relModo()==='per',[ini,fim]=relFaixa(),dia=per?fim:(GT.dia||hojeKey()),G0=GT,n0=gGrafN,pdf=fmt==='pdf',xls=fmt==='xls';
   if(per)gGrafN=Math.max(2,Math.min(90,difDias(ini,fim)+1));
-  GT={t:'cochoGraf',dia,o:ims?'ims':'nota'};
-  try{if(!(ims?dadosGrafIms:dadosGraf)(dia).linhas.length)return toast('Nada para mostrar');
+  GT={t:'cochoGraf',dia,o:k==='grafBar'?'bar':ims?'ims':'nota'};
+  try{if(k==='grafBar'){if(!dadosGrafBar(dia).linhas.length)return toast('Nada para mostrar');if(xls)xlsGrafBar();else imagemGrafBar(pdf);return;}
+    if(!(ims?dadosGrafIms:dadosGraf)(dia).linhas.length)return toast('Nada para mostrar');
     if(p==='lin'){if(xls)xlsLinIms();else imagemLinIms(pdf);}
     else{if(xls)(ims?xlsGrafIms:xlsGraf)();else (ims?imagemGrafIms:imagemGraf)(pdf);}}
   finally{GT=G0;gGrafN=n0;}}
