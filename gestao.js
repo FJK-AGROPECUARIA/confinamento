@@ -4701,7 +4701,7 @@ function paginar(L,k){const n=PG_OPS.includes(GT[k+'N'])?GT[k+'N']:20,tp=Math.ma
 /* relatório do Estoque: filtros de período, tipo (entrada/saída), produto e fornecedor */
 const EST_TIPO=[['','Todas'],['ent','Entradas'],['sai','Saídas']];
 /* v524: Tipo, Produto e Fornecedor com várias opções marcadas (Marcar todos / Desmarcar todos), padrão dos outros apps. null = todos */
-const EST_TIPO_M=[['ent','Entradas'],['sai','Saídas'],['inv','Contagens']];
+const EST_TIPO_M=[['ent','Entradas'],['saiT','Saídas (todas)'],['bat','Saídas (carregamentos)'],['sai','Saídas (manuais)'],['inv','Contagens']];
 const estMsOps=k=>k==='tipoES'?EST_TIPO_M:k==='prodES'?gTodos('insumo').filter(i=>!i.inativo).sort(porNome).map(i=>[i.uid,i.nome]):fornecedores().map(n=>[n,n]);
 const estMsTxt=k=>{const v=GT[k];if(!Array.isArray(v))return 'Todos';if(!v.length)return 'Nenhum';if(v.length===1){const o=estMsOps(k).find(o=>o[0]===v[0]);return o?o[1]:'1 marcado';}return v.length+' marcados';};
 const estMsCampo=(k,l)=>`<div class="gCampo"><label><span>${l}</span></label><button type="button" class="gDataBox uFCampo gEstMs" data-g="estMs" data-k="${k}"><span>${esc(estMsTxt(k))}</span><span class="gEstMsSeta">▾</span></button></div>`;
@@ -4712,8 +4712,8 @@ function estFiltros(){const ar=k=>Array.isArray(GT[k])?GT[k]:null,tipos=ar('tipo
   return {tipo,fo,pq,ob,I,ins:I.length===1&&prods?I[0].uid:'',tipos,forns,prods};}
 /* movimentações: sempre duas datas (De · Até), já abrindo com os últimos 7 dias (hoje e os 6 anteriores); para ver mais para trás, troca as datas */
 function estMovs(){{const hj=hojeKey();if(GT.perEDia!==hj){GT.perEDia=hj;GT.perEDe=somaDias(hj,-6);GT.perEAte=hj;}}GT.perE=-1;const per=-1,[de,ate]=perFaixa(per,'perE'),novo=GT.ordE!=='antigo',{tipo,fo,pq,ob,I,ins,tipos,forns,prods}=estFiltros();
-  const tpMov=m=>m.mov==='ent'?'ent':m.mov==='inv'?'inv':'sai',fS=forns?new Set(forns.map(fSem)):null;
-  const passa=m=>(!tipos||tipos.includes(tpMov(m)))
+  const tpMov=m=>m.mov==='ent'?'ent':m.mov==='inv'?'inv':m.mov==='bat'?'bat':'sai',fS=forns?new Set(forns.map(fSem)):null;
+  const passa=m=>(!tipos||tipos.includes(tpMov(m))||((m.mov==='bat'||m.mov==='sai')&&tipos.includes('saiT')))
     &&(!fS||(m.mov==='ent'&&fS.has(fSem(m.forn))))
     &&(!ob||fSem(m.obs||'').includes(fSem(ob)));   // observação: qualquer pedaço do que foi escrito
   const L=[],P=[];I.forEach(i=>{const e=estoqueIns(i);
@@ -4728,7 +4728,7 @@ function estPrimDia(){let p=hojeKey();gTodos('insumo').forEach(i=>{const M=estoq
 const movSinal=m=>(m.mov==='ent'?'+':m.mov==='inv'?'=':'−')+nf(m.kg);
 const movDet=m=>[m.obs||'',m.mov==='inv'&&ok(m.dif)?`acerto ${m.dif>=0?'+':''}${nf(m.dif)} kg`:'',m.mov==='ent'&&m.rs?rs(m.rs)+(m.kg?` (${rs(m.rs/m.kg)}/kg)`:''):''].filter(Boolean).join(' · ');
 function estMovHTML(){const D=estMovs(),{L,per,novo,tipo,ins,fo,pq,ob,tot}=D,PGE=paginar(L,'pgE'),[pa,pb]=perFaixa(per,'perE');
-  const tS=D.tipos,P1=ins?D.P[0]:null,mostraSai=(!tS||tS.includes('sai'))&&!fo,mostraEnt=!tS||tS.includes('ent');
+  const tS=D.tipos,P1=ins?D.P[0]:null,mostraBat=(!tS||tS.includes('bat')||tS.includes('saiT'))&&!fo,mostraSM=(!tS||tS.includes('sai')||tS.includes('saiT'))&&!fo,mostraSai=mostraBat||mostraSM,mostraEnt=!tS||tS.includes('ent');
   const ed=m=>m.manual?` <button class="mini" data-g="ir" data-t="estForm" data-id="${m.uid}" aria-label="Editar">✎</button> <button class="mini danger" data-g="estRm" data-id="${m.uid}" aria-label="Apagar">✕</button>`:'';
   const ab=gMinAb.has('estRel');
   return `<section class="panel gEstRel gMinz${ab?' aberto':''}" data-min-k="estRel"><div class="curhead gMinzCab"><h2>📋 Movimentações</h2><span class="note">${L.length}</span><em class="gGrpDica">${ab?'clique para fechar':'clique para abrir'}</em></div>
@@ -4737,7 +4737,7 @@ function estMovHTML(){const D=estMovs(),{L,per,novo,tipo,ins,fo,pq,ob,tot}=D,PGE
     <div class="gForm gEstFil">${estMsCampo('tipoES','Tipo')}
       ${estMsCampo('prodES','Produto')}${estMsCampo('fornES','Fornecedor')}${campo({k:'obsF',l:'Observação',v:ob,ph:'Todas · digite para procurar'})}</div>
     ${D.tipos||D.prods||D.forns||ob?`<button type="button" class="mini gEstLimpa" data-g="estFilLimpa">✕ Limpar filtros</button>`:''}
-    <div class="stat gStat3">${mostraEnt?st('Entradas',nf(tot.ent)+' kg'+(tot.vEnt?`<small>${rs(tot.vEnt)}${ok(tot.pm)?' · '+rs(tot.pm)+'/kg':''}</small>`:'')):''}${mostraSai?st('Carregamentos',nf(tot.bat)+' kg')+st('Saídas manuais',nf(tot.sai)+' kg'):''}${P1?st('Saldo no início',nf(P1.ini)+' kg')+st('Saldo no fim',P1.fim==null?'—':nf(P1.fim)+' kg'):''}</div>
+    <div class="stat gStat3">${mostraEnt?st('Entradas',nf(tot.ent)+' kg'+(tot.vEnt?`<small>${rs(tot.vEnt)}${ok(tot.pm)?' · '+rs(tot.pm)+'/kg':''}</small>`:'')):''}${mostraBat?st('Carregamentos',nf(tot.bat)+' kg'):''}${mostraSM?st('Saídas manuais',nf(tot.sai)+' kg'):''}${P1?st('Saldo no início',nf(P1.ini)+' kg')+st('Saldo no fim',P1.fim==null?'—':nf(P1.fim)+' kg'):''}</div>
     <label class="gEstSalChk"><input type="checkbox" data-estsal="1"${GT.estSemSaldo?'':' checked'}>Mostrar o estoque no relatório</label>
     <div class="row compart fz3"><button class="verde" data-g="estPdf">📄 PDF</button><button class="verde" data-g="estImg">🖼 Foto</button><button class="verde" data-g="estXls">📊 Excel</button></div>
     <div class="linhas gFiltro"><button data-g="estOrd" data-o="novo" class="${novo?'sel':''}">↓ Mais novo primeiro</button><button data-g="estOrd" data-o="antigo" class="${novo?'':'sel'}">↑ Mais antigo primeiro</button></div>
