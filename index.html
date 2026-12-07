@@ -1097,6 +1097,7 @@ html body .teclado .tecAcoes button,html body .teclado .tecAcoes1 button{font-si
 html body .teclado .tecTopo{font-size:.92rem}
 }
 </style>
+<style>.icBs{vertical-align:middle;pointer-events:none}</style>
 </head>
 <body>
 <header class="topo">
@@ -1350,7 +1351,7 @@ html body .teclado .tecTopo{font-size:.92rem}
     <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
     <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
     <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
-    <button data-k="limpar" class="tecSec">Limpar</button><button data-k="0">0</button><button data-k="del" class="tecSec">⌫</button>
+    <button data-k="limpar" class="tecSec">Limpar</button><button data-k="0">0</button><button data-k="del" class="tecSec"><svg class="icBs" viewBox="0 0 24 24" width="1.3em" height="1.3em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg></button>
   </div>
   <div class="tecAcoes tecAcoes4"><button data-k="gcancel" class="tecGCancel">✕ Cancelar</button><button data-k="fechar" class="tecSec">Fechar</button><button data-k="voltar" class="tecSec" id="tecVoltar">↶ Voltar</button><button data-k="up" class="tecAzul">▲ Anterior</button><button data-k="ok" class="tecAzul">Próximo ▼</button><button data-k="gsalvar" class="tecGSalvar">💾 Salvar</button></div>
   <div class="tecAcoes" id="tecSalvaRow" hidden><button data-k="cancelar" class="tecVerm">✕ Cancelar</button><button data-k="salvar" class="tecVerde">💾 Salvar</button></div>
@@ -1361,7 +1362,7 @@ html body .teclado .tecTopo{font-size:.92rem}
     <button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button>
     <button data-b="4">4</button><button data-b="5">5</button><button data-b="6">6</button>
     <button data-b="7">7</button><button data-b="8">8</button><button data-b="9">9</button>
-    <button data-b="limpar" class="tecSec">Limpar</button><button data-b="0">0</button><button data-b="del" class="tecSec">⌫</button>
+    <button data-b="limpar" class="tecSec">Limpar</button><button data-b="0">0</button><button data-b="del" class="tecSec"><svg class="icBs" viewBox="0 0 24 24" width="1.3em" height="1.3em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg></button>
   </div>
   <div class="tecAcoes1"><button data-b="ok" class="tecOk">OK</button></div>
 </div>
@@ -1372,7 +1373,7 @@ html body .teclado .tecTopo{font-size:.92rem}
     <button data-s="1">1</button><button data-s="2">2</button><button data-s="3">3</button>
     <button data-s="4">4</button><button data-s="5">5</button><button data-s="6">6</button>
     <button data-s="7">7</button><button data-s="8">8</button><button data-s="9">9</button>
-    <button data-s="cancelar" class="tecSec">Cancelar</button><button data-s="0">0</button><button data-s="del" class="tecSec">⌫</button>
+    <button data-s="cancelar" class="tecSec">Cancelar</button><button data-s="0">0</button><button data-s="del" class="tecSec"><svg class="icBs" viewBox="0 0 24 24" width="1.3em" height="1.3em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg></button>
   </div>
   <div class="tecAcoes1"><button data-s="ok" class="tecOk">Entrar</button></div>
 </div>
@@ -1416,7 +1417,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='539';
+const APP_VERSAO='540';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -4065,7 +4066,7 @@ $('btnModoGest').onclick=()=>pedirSenha('gest');
 $('btnRelDia').onclick=()=>pedirSenha('rel');
 $('senhaFundo').onclick=()=>{verSenha(false);senhaDig='';fimSenhaAcao(false);};
 $('tecSenha').addEventListener('pointerdown',e=>e.preventDefault());
-/* no computador: dá para digitar a senha no teclado (números, ⌫, Enter, Esc) além do teclado da tela */
+/* no computador: dá para digitar a senha no teclado (números, apagar, Enter, Esc) além do teclado da tela */
 /* computador (app no Dock): tecla apertada fora de um campo de texto fazia o Mac dar o "bip" de erro. Aqui o app trata a tecla e o Mac não apita */
 window.addEventListener('keydown',e=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target,tg=t&&t.tagName;
   const editavel=t&&(t.isContentEditable||((tg==='INPUT'||tg==='TEXTAREA')&&!t.readOnly&&!t.disabled)||tg==='SELECT');if(editavel)return;
