@@ -1419,7 +1419,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='548';
+const APP_VERSAO='549';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -1500,6 +1500,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(EXEC_GUARDADO?Object
 async function iniciar(){
   S=loadState();
   try{await dbOpen();await limparRepetidos();HIST=await dbAll();}catch(e){toast('Não foi possível abrir o banco de dados do celular');HIST=[];}
+  setTimeout(()=>{try{corrigirComplemento0812();}catch(e){}},4000);
   // versão antiga: converte para o banco novo
   if(!S.v){
     const antigos=S.registros||[];
@@ -1939,6 +1940,7 @@ function escolherTratoDoDia(){
   const hj=hojeKey(),novoDia=S.diaAberto!==hj;
   if(novoDia)S.dataManual=null; // dia novo: volta para a data automática
   if(!novoDia&&!tratoCompleto(S.tratoSel))return false;
+  if(!novoDia&&S.forn&&S.forn.ativo&&S.forn.dia===hj)return false;   /* v549: fornecimento aberto (ex.: complemento de um trato já feito) não troca de trato sozinho */
   let alvo=null;for(let k=1;k<=MAXT;k++){if(lista(k).length&&!tratoCompleto(k)){alvo=k;break;}}
   if(alvo==null)alvo=novoDia?1:S.tratoSel;
   const mudou=alvo!==S.tratoSel||novoDia;
@@ -3521,6 +3523,16 @@ function avisoRegFalha(on,motivo){let el=$('regFalha');
   if(!el){el=document.createElement('button');el.type='button';el.id='regFalha';el.onclick=()=>{el.textContent='⏳ Buscando…';puxarRegistros(true).catch(()=>{});};document.body.appendChild(el);}
   el.textContent='⚠ Sem sinal: realizado desatualizado · tocar';el.title='Não consegui baixar os tratos realizados da nuvem. Toque para tentar de novo.';el.hidden=false;
   if(!regFalhaDesde){regFalhaDesde=Date.now();try{window.diagLog&&diagLog('reg_falhou',{motivo:String(motivo||'').slice(0,80),online:navigator.onLine});}catch(e){}}}
+/* v549: correção única — o complemento do Trato 3 de 08/12/2026 (18:46 a 19:10, celular do Henrique) foi salvo como Trato 1 */
+let corrT3=false;
+async function corrigirComplemento0812(){if(corrT3||typeof modoVer!=='undefined'&&modoVer)return;corrT3=true;try{
+  const U=new Set(['1796766417239','1796766533297','1796766683805','1796766800565','1796766912897','1796767024828','1796767173212','1796767284812','1796767392968','1796767823707'].map(t=>'fuo5rv-'+t));
+  const V=HIST.filter(r=>U.has(String(r.uid))&&+r.trato===1);let n=0;
+  for(const r of V){const uid=r.uid+'-t3';
+    if(!HIST.some(x=>x.uid===uid)){const y=Object.assign({},r,{uid,trato:3,prev:0,enviado:false,corrigido:'trato 1→3'});delete y.id;try{y.id=await dbAdd(y);}catch(e){continue;}HIST.push(y);}
+    try{if(r.id!=null)await dbDel(r.id);}catch(e){}HIST=HIST.filter(x=>x!==r);
+    S.apagarNuvem=(S.apagarNuvem||[]).filter(u=>u!==r.uid).concat(r.uid);n++;}
+  if(n){save();try{window.diagLog&&diagLog('corrigiu_t1_t3',{n});}catch(e){}try{render();}catch(e){}sincronizar();}}catch(e){}finally{corrT3=false;}}
 async function puxarRegistros(forcar){
   if(!forcar&&Date.now()-ultPuxaReg<2*60000)return;
   ultPuxaReg=Date.now();
@@ -3586,6 +3598,7 @@ async function sincronizar(avisar){
   try{await enviarPrevisto();}catch(e){erro=erro||e;}
   try{await puxarPrevisto(avisar);}catch(e){}
   try{await puxarRegistros(avisar);}catch(e){}
+  try{await corrigirComplemento0812();}catch(e){}
   try{if(typeof gSync==='function')await gSync(avisar);}catch(e){erro=erro||e;}
   if(avisar)toast(erro?'Não consegui enviar: '+(erro.message||erro):'Tudo salvo na nuvem');
   if(!erro&&navigator.onLine){ultAtualiz=Date.now();try{localStorage.setItem('ultAtualiz',String(ultAtualiz));}catch(e){}}
