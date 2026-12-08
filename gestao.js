@@ -4155,7 +4155,7 @@ function cTelaNova0(){if(!CG.passo){CG.passo=1;CG.local=null;}if(!CG.local)CG.pa
   const chave=CG.avulso?'avulso|'+CG.rac:CG.local+'|'+trs.join('+')+'|'+CG.rac;if(CG.totalDe!==chave){const mesmaRac=CG.totalDe!=null&&String(CG.totalDe).split('|').pop()===String(CG.rac);CG.total=CG.avulso?0:(sg.tot||0);CG.totalAuto=CG.total;CG.totalDe=chave;if(!mesmaRac)CG.ordem=null;  /* a Ordem é independente: continua valendo se a ração é a mesma */
     CG.ja={};CG.sobModo='rac';CG.sobRac=null;CG.sobKg=0;CG.vgBaixa=false;CG.mrAberto=false;CG.mrBaixa=false;CG.ordAberto=false;CG.jaAberto=false;CG.man={};CG.manAberto=false;CG.desm=[];
     /* currais deste trato que já foram carregados hoje em outra batida: já vêm desmarcados (fica só o que falta) */
-    if(!CG.avulso&&CG.trato){const ja=cJaCarr(trs),L=cCurrCarga(trs);CG.desm=L.filter(x=>ja.has(x.c)).map(x=>x.c);if(CG.desm.length)cExpAplicar();}
+    if(!CG.avulso&&CG.trato){const L=cCurrCarga(trs);CG.desm=L.filter(x=>x.feito||!(x.kg>0)).map(x=>x.c);if(L.some(x=>x.forn>0)||CG.desm.length)cExpAplicar();}   /* já tratados vêm desmarcados; parciais entram só com o que falta */
     CG.expAberto=false;  /* a lista de currais começa recolhida; abre no Expandir tratos */
     cSave();}
   if(CG.abrirDepois){if(CG.abrirDepois==='man')CG.manAberto=true;else CG.jaAberto=true;CG.abrirDepois=null;cSave();}
@@ -5533,20 +5533,27 @@ function cTabelaCarga(its){const temJa=CG.jaAberto||its.some(i=>i.ja>0)||(CG.vgB
 function cTratoPendente(k){const hj=hojeKey();if(typeof fornPendentes==='function'&&!fornPendentes(CG.local,CG.rac,k).length)return false;
   return !gTodos('carga').some(c=>c.dia===hj&&(c.local||'')===(CG.local||'')&&(!CG.rac||c.racao===CG.rac)&&((c.tratos&&c.tratos.length?c.tratos:[c.trato]).map(Number).includes(+k)));}
 /* Expandir tratos: mostra os currais que entram no total da batida; todos marcados; desmarcar tira a quantidade daquele curral */
-function cCurrCarga(trs){const mp=new Map();trs.forEach(k=>{const m=(S.prev||{})[String(k)]||{};sugestaoCarga(k,CG.rac,CG.local).cs.forEach(c=>mp.set(c,(mp.get(c)||0)+(+m[c]||0)));});
-  const ord=c=>{const i=(S.cadastro||[]).indexOf(c);return i<0?999:i;};return [...mp].map(([c,kg])=>({c,kg})).sort((a,b)=>ord(a.c)-ord(b.c));}
+/* v547: o carregamento é pelo que FALTA FORNECER: kg de cada curral = previsto − já fornecido hoje no trato */
+const cTol=pv=>Math.max(20,(+pv||0)*0.03);   // diferença pequena = curral já tratado
+function cFornHoje(c,k){const hj=hojeKey();let f=0,h='';try{(typeof HIST!=='undefined'?HIST:[]).forEach(r=>{if(r.dia===hj&&+r.trato===+k&&r.curral===c&&+r.forn>0){f+=+r.forn;if(r.hora)h=r.hora;}});}catch(e){}return {f,h};}
+function cCurrCarga(trs){const mp=new Map();trs.forEach(k=>{const m=(S.prev||{})[String(k)]||{};sugestaoCarga(k,CG.rac,CG.local).cs.forEach(c=>{const pv=+m[c]||0,F=cFornHoje(c,k),o=mp.get(c)||{c,prev:0,forn:0,kg:0,hora:''};
+    o.prev+=pv;o.forn+=F.f;if(F.h)o.hora=F.h;o.kg+=Math.max(0,pv-F.f);mp.set(c,o);});});
+  const ord=c=>{const i=(S.cadastro||[]).indexOf(c);return i<0?999:i;};return [...mp.values()].map(o=>Object.assign(o,{feito:o.forn>0&&o.prev-o.forn<=cTol(o.prev)})).sort((a,b)=>ord(a.c)-ord(b.c));}
 /* currais já carregados hoje (batidas finalizadas do mesmo local e ração, num destes tratos) → hora da batida */
 function cJaCarr(trs){const m=new Map(),hj=hojeKey();try{gTodos('carga').filter(c=>c.dia===hj&&Array.isArray(c.cur)&&(c.local||'')===(CG.local||'')&&c.racao===CG.rac&&(c.tratos||[c.trato]).some(k=>trs.includes(+k)))
   .sort((a,b)=>(a.ts0||0)-(b.ts0||0)).forEach(c=>c.cur.forEach(n=>{if(!m.has(n))m.set(n,'carregado'+(c.hora?' '+c.hora:''));}));}catch(e){}
   /* curral que já foi tratado (fornecido) hoje num destes tratos também conta como já carregado (ex.: batidas de antes, que não guardavam os currais) */
   try{(typeof HIST!=='undefined'?HIST:[]).filter(r=>r.dia===hj&&trs.includes(+r.trato)&&+r.forn>0).sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(r=>{if(!m.has(r.curral))m.set(r.curral,'tratado'+(r.hora?' '+r.hora:''));});}catch(e){}
   return m;}
+function cCurLbl(x,jh){if(x.feito)return `<i class="kg">${nf(x.prev)} kg</i> · <em>✓ tratado${x.hora?' '+esc(x.hora):''}</em>`;
+  if(x.forn>0)return `<i class="kg">falta ${nf(x.kg)} kg</i> · <em>tratou ${nf(x.forn)} de ${nf(x.prev)}</em>`;
+  return `<i class="kg">${nf(x.kg)} kg</i>${jh&&/^carregado/.test(jh)?` · <em>${esc(jh)} · falta tratar</em>`:''}`;}
 function cExpHTML(trs,parte){const L=cCurrCarga(trs);if(!L.length)return '';const ds=CG.desm||[],nM=L.filter(x=>!ds.includes(x.c)).length,ja=cJaCarr(trs);
   const tog=`<button type="button" class="mini cExpTog${CG.expAberto?' sel':''}" data-cexp="1">${CG.expAberto?'▲ Recolher tratos':'▼ Expandir tratos'} · ${nM} de ${L.length} currais</button>`;
   if(parte==='tog')return tog;   /* botão fica na grade do trato (abaixo do ◀ Trato ▶) */
-  if(parte==='corpo')return CG.expAberto?`<div class="cExpTodos">${nM<L.length?'<button type="button" class="mini" data-cexpall="1">✓ Marcar todos</button>':'<button type="button" class="mini" data-cexpall="0">✕ Desmarcar todos</button>'}</div><div class="cJuntoLista cExpLista">${L.map(x=>{const on=!ds.includes(x.c);const jh=ja.get(x.c);return `<button type="button" data-cexpc="${esc(x.c)}" class="${on?'sel':''}${jh!=null&&!on?' cJaCarr':''}"><span>${on?'✓ ':''}${esc(x.c)}</span><small><i class="kg">${nf(x.kg)} kg</i>${jh!=null?` · <em>já ${esc(jh)}</em>`:''}</small></button>`;}).join('')}</div><p class="note">Toque no curral para colocar ou tirar a quantidade dele no carregamento.</p>`:'';
+  if(parte==='corpo')return CG.expAberto?`<div class="cExpTodos">${nM<L.length?'<button type="button" class="mini" data-cexpall="1">✓ Marcar todos</button>':'<button type="button" class="mini" data-cexpall="0">✕ Desmarcar todos</button>'}</div><div class="cJuntoLista cExpLista">${L.map(x=>{const on=!ds.includes(x.c);const jh=ja.get(x.c);return `<button type="button" data-cexpc="${esc(x.c)}" class="${on?'sel':''}${x.feito&&!on?' cJaCarr':''}"><span>${on?'✓ ':''}${esc(x.c)}</span><small>${cCurLbl(x,jh)}</small></button>`;}).join('')}</div><p class="note">Toque no curral para colocar ou tirar a quantidade dele no carregamento.</p>`:'';
   return (CG.expAberto?'':tog)+   /* aberto: Recolher e Marcar/Desmarcar lado a lado */
-    (CG.expAberto?`<div class="cExpTodos cExpLado">${tog}${nM<L.length?'<button type="button" class="mini" data-cexpall="1">✓ Marcar todos</button>':'<button type="button" class="mini" data-cexpall="0">✕ Desmarcar todos</button>'}</div><div class="cJuntoLista cExpLista">${L.map(x=>{const on=!ds.includes(x.c);const jh=ja.get(x.c);return `<button type="button" data-cexpc="${esc(x.c)}" class="${on?'sel':''}${jh!=null&&!on?' cJaCarr':''}"><span>${on?'✓ ':''}${esc(x.c)}</span><small><i class="kg">${nf(x.kg)} kg</i>${jh!=null?` · <em>já ${esc(jh)}</em>`:''}</small></button>`;}).join('')}</div><p class="note">Toque no curral para colocar ou tirar a quantidade dele no carregamento.</p>`:'');}
+    (CG.expAberto?`<div class="cExpTodos cExpLado">${tog}${nM<L.length?'<button type="button" class="mini" data-cexpall="1">✓ Marcar todos</button>':'<button type="button" class="mini" data-cexpall="0">✕ Desmarcar todos</button>'}</div><div class="cJuntoLista cExpLista">${L.map(x=>{const on=!ds.includes(x.c);const jh=ja.get(x.c);return `<button type="button" data-cexpc="${esc(x.c)}" class="${on?'sel':''}${x.feito&&!on?' cJaCarr':''}"><span>${on?'✓ ':''}${esc(x.c)}</span><small>${cCurLbl(x,jh)}</small></button>`;}).join('')}</div><p class="note">Toque no curral para colocar ou tirar a quantidade dele no carregamento.</p>`:'');}
 function cExpAplicar(){const trs=[+CG.trato].concat(CG.juntos||[]),L=cCurrCarga(trs),ds=CG.desm||[];CG.total=L.filter(x=>!ds.includes(x.c)).reduce((a,x)=>a+x.kg,0);CG.totalAuto=CG.total;}
 /* total que o previsto de agora pede para a batida da tela (mesma conta do cExpAplicar) */
 function cTotSug(){const trs=[+CG.trato].concat(CG.juntos||[]),ds=CG.desm||[];return cCurrCarga(trs).filter(x=>!ds.includes(x.c)).reduce((a,x)=>a+x.kg,0);}
