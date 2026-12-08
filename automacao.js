@@ -61,7 +61,10 @@ const css=`
 #aBox .tagFim{display:flex;justify-content:center;margin:4px 0 12px}#aBox .tagFim .aTagBt{width:auto!important;min-height:0!important;padding:5px 22px!important;font-size:.9rem!important;border-radius:999px!important}
 :is(#aBox,#acBox,#aoVivo) .aTagBt.tgOk{background:#2e7d32!important;border-color:#2e7d32!important;color:#fff!important}
 :is(#aBox,#acBox,#aoVivo) .aTagBt.tgErr{background:#fff4d6!important;border-color:#f2b705!important;color:#7a5a00!important}
-:is(#aBox,#acBox,#aoVivo) .aConn{display:grid;grid-template-columns:3fr 2fr;gap:6px}
+:is(#aBox,#acBox,#aoVivo) .aConn{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+:is(#aBox,#acBox) .aConn .aDescBt{grid-column:1/-1}
+:is(#aBox,#acBox) .aConn:has(.btVerde) .aDescBt{grid-column:auto}
+:is(#aBox,#acBox) .aConn button.btWifi:not([hidden]){background:#1565c0!important;border-color:#1565c0!important;color:#fff!important;font-weight:800;font-size:1.08rem}
 :is(#aBox,#acBox,#aoVivo) .aConn .aDescBt{border-color:var(--bad);color:var(--bad)}
 :is(#aBox,#acBox,#aoVivo) .aConn .aDescBt:disabled{opacity:.35}
 :is(#aBox,#acBox) .aConn button.btVerm{background:#d32f2f!important;border-color:#d32f2f!important;color:#fff!important;font-weight:800;font-size:1.08rem}
@@ -156,7 +159,7 @@ function montar(){
     <div class="aConn">
       <button id="aBtSer" hidden>🔵 Bluetooth</button>
       <button id="aBtBt">Conectar a balança</button>
-      <button id="aBtWs" hidden>📶 Caixinha Wi-Fi</button>
+      <button id="aBtWs" class="btWifi">📶 Conectar Wi-Fi</button>
       <button id="aBtSim" hidden>🧪 Simulador</button>
       <button id="aDesc" class="aDescBt" disabled>Desconectar</button>
     </div>
@@ -261,7 +264,8 @@ function ligar(){
 /* ---------------- Conexões ---------------- */
 /* botão da balança: vermelho "Conectar a balança" enquanto desconectada; verde "✓ Balança conectada" quando conecta (e o Desconectar fica vermelho) */
 function pintarBtBal(){try{pintarBtAuto();}catch(e){}[['aBtBt','aDesc'],['acBtBt','acDesc']].forEach(([b,d])=>{const bt=$(b),ds=$(d);if(!bt)return;const on=!!A.fonte;
-  bt.classList.toggle('btVerm',!on);bt.classList.toggle('btVerde',on);bt.textContent=on?'✓ Balança conectada':'Conectar a balança';if(ds)ds.classList.toggle('btDescOn',on);});}
+  bt.classList.toggle('btVerm',!on);bt.classList.toggle('btVerde',on);bt.textContent=on?(A.fonte==='ws'?'✓ Balança conectada (Wi-Fi)':'✓ Balança conectada'):'🔷 Conectar Bluetooth';if(ds)ds.classList.toggle('btDescOn',on);
+    const w=$(b==='aBtBt'?'aBtWs':'acBtWs');if(w)w.hidden=on;});}
 function setStatus(t,tipo){A.status=t;A.statusTipo=tipo||'';pintarBtBal();const el=$('aStatus');if(el){$('aStatusTxt').textContent=t;el.className='aStatus '+(tipo||'');}acSyncTopo();}
 function marcarFonte(){['aBtSer','aBtBt','aBtWs','aBtSim'].forEach(id=>$(id).classList.remove('on'));
   const m={ser:'aBtSer',bt:'aBtBt',ws:'aBtWs',sim:'aBtSim'}[A.fonte];if(m)$(m).classList.add('on');
@@ -1131,7 +1135,7 @@ window.acTela=(nova,dia)=>{
   const topo=`<section class="panel">
     <div class="curhead balHead"><button type="button" class="mini balTog" data-baltog="1" aria-label="Mostrar ou esconder a conexão">▲</button><h2>Balança</h2><span class="balMini" id="acBalMini"></span></div>
     <div class="aStatus" id="acStatus"><i></i><span id="acStatusTxt">Desconectado</span></div>
-    <div class="aConn"><button data-ac="ser" id="acBtSer" hidden>🔵 Bluetooth</button><button data-ac="bt" id="acBtBt">Conectar a balança</button><button data-ac="ws" id="acBtWs" hidden>📶 Caixinha Wi-Fi</button><button data-ac="sim" id="acBtSim" hidden>🧪 Simulador</button><button data-ac="desc" id="acDesc" class="aDescBt" disabled>Desconectar</button></div>
+    <div class="aConn"><button data-ac="ser" id="acBtSer" hidden>🔵 Bluetooth</button><button data-ac="bt" id="acBtBt">Conectar a balança</button><button data-ac="ws" id="acBtWs" class="btWifi">📶 Conectar Wi-Fi</button><button data-ac="sim" id="acBtSim" hidden>🧪 Simulador</button><button data-ac="desc" id="acDesc" class="aDescBt" disabled>Desconectar</button></div>
     <div class="aSinal" id="acSinal">⚪ Balança desconectada</div>
     <div class="aTeclas" id="acTeclas" hidden><button data-tecla="43">▸0◂<br>Zero</button><button data-tecla="40">▸T◂<br>Tara</button><button data-tecla="10">Líquido/<br>Bruto</button><button data-tecla="23">🖨<br>Imprimir</button></div>
     <div class="aSim" id="acSimBox" hidden><button class="lima" data-ac="simSobe">▲ Carregar</button><button data-ac="simPara">■ Parar</button><button data-ac="simZera">Esvaziar</button></div>
