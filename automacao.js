@@ -612,7 +612,8 @@ function receber(v,origem){
   if(A.buf.length>80){partes.push(A.buf);A.buf='';}
   // quando a balança manda o número sem "enter" no fim (Bluetooth), usa o pedaço inteiro
   if(!partes.length&&origem==='bt'&&!A.temFim&&/\d/.test(t)){partes.push(t);A.buf='';}
-  partes.forEach(p=>{const n=numeroDaLinha(p);if(n!=null)novoPeso(n);});
+  /* DG500 (Dinamica Generale, pela caixinha): em pausa a balança manda "-----" no lugar do peso (a cada ~6 s) */
+  partes.forEach(p=>{if(/^\s*-{3,}\s*$/.test(p)){A.dgPausa=Date.now();A.visor='PAUSA';return;}const n=numeroDaLinha(p);if(n!=null){A.dgPausa=0;novoPeso(n);}});
 }
 /* pega o último número da linha: "GR  12.345 kg", "+012345", "ST,GS,+0012345kg" */
 function numeroDaLinha(l){
@@ -645,9 +646,11 @@ function refProvisoria(sinal){const c=cfg(),agora=Date.now(),ss=(A.suaves||[]).f
   const k=Math.max(1,Math.floor(vs.length/3));if(Math.abs(med(vs.slice(-k))-med(vs.slice(0,k)))<=c.tol)return {v:rP(med(vs.slice(-k))),mexendo:false};
   return null;}
 /* mostra se a leitura está chegando em dia: "ao vivo" ou "sem leitura há X s" (em vermelho) */
+const dgPausada=()=>!!(A.dgPausa&&Date.now()-A.dgPausa<9000);window.aBalPausada=dgPausada;
 const atrasada=()=>!!(A.fonte&&A.ultDado&&Date.now()-A.ultDado>2000);
 function idadeLeitura(){if(!A.fonte||!A.ultDado)return '';const s=(Date.now()-A.ultDado)/1000;return s<=2?'':` · ⚠ sem leitura há ${Math.round(s)} s`;}
 setInterval(()=>{if(!atrasada())return;[['aEstTxt','aPeso'],['acEstTxt','acPeso']].forEach(([i,p])=>{const e=$(i);if(!e)return;
+  if(dgPausada()){e.textContent='⏸ Pausada na balança';e.className='atraso';const b0=$(p);if(b0)b0.style.opacity='.45';return;}
   e.textContent=(A.estavel?'● Estável':'○ Oscilando')+idadeLeitura();e.className='atraso';const b=$(p);if(b)b.style.opacity='.45';});},1000);
 /* a balança do vagão anda de 5 em 5 kg: o app usa o mesmo passo em tudo (leitura, peso firme, médias e tela) */
 function rP(v){if(v==null||isNaN(v))return v;const p=Math.max(1,+cfg().passo||5);return Math.round(v/p)*p;}
@@ -895,7 +898,7 @@ function soltarTela(){try{A.wake&&A.wake.release();}catch(e){}A.wake=null;}
 
 /* aviso se a balança parou de mandar dados */
 setInterval(()=>{if(A.fonte&&A.fonte!=='sim'&&!A.ultDado&&A.tCon&&Date.now()-A.tCon>8000&&!A.status.startsWith('Conectado, mas')){setStatus('Conectado, mas a balança não mandou nenhum peso ainda. No indicador, a saída de dados (porta serial/remota) precisa estar ligada em modo contínuo.','err');}
-  else if(A.fonte&&A.fonte!=='sim'&&A.ultDado&&Date.now()-A.ultDado>5000&&!A.status.startsWith('Sem dados')&&!A.status.includes('reconect')){setStatus('Sem dados da balança há mais de 5 s','err');A.estavel=false;aRenderLeve();}
+  else if(A.fonte&&A.fonte!=='sim'&&A.ultDado&&Date.now()-A.ultDado>5000&&!dgPausada()&&!A.status.startsWith('Sem dados')&&!A.status.includes('reconect')){setStatus('Sem dados da balança há mais de 5 s','err');A.estavel=false;aRenderLeve();}
   else if(A.fonte&&A.ultDado&&Date.now()-A.ultDado<2000&&A.status.startsWith('Sem dados')){setStatus('Recebendo peso','ok');}},2000);
 
 /* ---------------- Desenho da tela ---------------- */
