@@ -474,6 +474,7 @@ async function holdSync(){if(holdMandando)return;
   let abertoDado=false;try{abertoDado=!!((typeof CG!=='undefined'&&CG&&CG.ativa)||(window.filtroForn&&filtroForn()));}catch(e){}
   if(modo===1&&A.ultAberto&&!abertoDado&&!A.holdFim)holdFimGrava(true);A.ultAberto=abertoDado;A.ultForn=noForn;A.ultCarr=noCarr;   /* holdFim só sai ao LIBERAR (▶ FORNECER de um curral ou ▶ CARREGAR de um produto): abrir o fornecimento/batida ou escolher o trato não solta */
   A.holdManter=modo===1&&(fimPend||carrFim||A.holdFim||(!ativo&&(A.ultForn||A.ultCarr)));   // não soltar ao desconectar
+  if(A.fonte==='ws'||A.fonte==='sim'){if(A.holdApp)holdGrava(false);A.holdForcar=false;return;}   // balança pela caixinha Wi-Fi (DG500) ou simulador: o app não trava o visor, então não há HOLD do tablet
   if(!(A.fonte==='bt'&&A.digiStar&&A.dsEsc)){   // sem Bluetooth não dá para soltar: avisa o operador para soltar na mão
     if(A.holdApp&&!A.pausa&&!A.holdFim&&!A.holdManter&&Date.now()-(A.holdAvisoTs||0)>10000){A.holdAvisoTs=Date.now();toast('⚠ Balança sem Bluetooth e pode estar em HOLD: se o visor mostrar HOLD, aperte HOLD na balança para soltar');}
     return;}
@@ -527,7 +528,7 @@ function conectarWs(lista,k){
     setStatus('O navegador bloqueou a conexão com a caixinha. '+AVISO_INSEGURO,'err');A.fonte=null;marcarFonte();return;}
   ws.binaryType='arraybuffer';A.ws=ws;let abriu=false;
   const t=setTimeout(()=>{if(ws.readyState!==1){try{ws.close();}catch(e){}}},6000);
-  ws.onopen=()=>{clearTimeout(t);abriu=true;A.tCon=Date.now();A.wsOk=url;setStatus('Caixinha conectada ('+url.replace('ws://','')+') · aguardando peso…','ok');pedirTelaLigada();
+  ws.onopen=()=>{clearTimeout(t);abriu=true;if(A.holdApp)holdGrava(false);A.holdForcar=false;A.tCon=Date.now();A.wsOk=url;setStatus('Caixinha conectada ('+url.replace('ws://','')+') · aguardando peso…','ok');pedirTelaLigada();
     bruto('Conectado em '+url);
     if(url!==cfg().ws){cfg().ws=url;salvarCfg();toast('Caixinha respondeu em '+url.replace('ws://','')+' (salvo nos Ajustes)');}};
   ws.onmessage=ev=>receber(ev.data,'ws');
@@ -1188,7 +1189,7 @@ window.acRegistrar=async()=>{const B=acB(),it=acItem();if(!B||!it)return;if(AC.r
     if(AC.trava){toast(`Toque em ▶ CARREGAR para destravar a balança antes de colocar o ${it.nome}`);return;}
     /* Bluetooth caiu/voltou e o peso ainda não está chegando, ou o comando de destravar ainda não foi para a balança: não registra */
     if(A.voltaPend||!A.tUlt||Date.now()-A.tUlt>4000){toast(`⚠ Balança sem sinal: espere o peso voltar na tela antes de registrar o ${it.nome}`);try{diagLog('fixo_bloq',{produto:it.nome,motivo:'sem_sinal'});}catch(e){}return;}
-    if(A.holdApp){try{holdSync();}catch(e){}toast(`⚠ A balança ainda está travada (HOLD). Espere destravar e o peso aparecer subindo, depois registre o ${it.nome}`);try{diagLog('fixo_bloq',{produto:it.nome,motivo:'hold'});}catch(e){}return;}
+    if(A.holdApp&&A.fonte==='bt'&&A.digiStar){try{holdSync();}catch(e){}toast(`⚠ A balança ainda está travada (HOLD). Espere destravar e o peso aparecer subindo, depois registre o ${it.nome}`);try{diagLog('fixo_bloq',{produto:it.nome,motivo:'hold'});}catch(e){}return;}
     const sub=ok(it.ini)&&fim!=null?fim-it.ini:null;
     if(sub!=null&&sub<it.prev*0.5){AC.registrando=true;let sim=false;
       try{sim=window.confirmaVermelho?await confirmaVermelho('A balança não subiu',`O ${it.nome} pede ${nf(it.prev)} kg, mas a balança subiu só ${nf(Math.max(0,sub))} kg (de ${nf(it.ini)} para ${nf(fim)}). O ${it.nome} foi colocado?`,'Sim, registrar mesmo assim','Não, vou colocar'):confirm('A balança não subiu. Registrar mesmo assim?');}finally{AC.registrando=false;}
