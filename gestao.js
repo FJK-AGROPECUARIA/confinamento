@@ -4154,8 +4154,8 @@ function cTelaNova0(){if(!CG.passo){CG.passo=1;CG.local=null;}if(!CG.local)CG.pa
   const partes=trs.map(k=>({k,sg:sugestaoCarga(k,CG.rac,CG.local)})),sg={tot:partes.reduce((a,p)=>a+p.sg.tot,0),cs:[...new Set(partes.flatMap(p=>p.sg.cs))]};
   const chave=CG.avulso?'avulso|'+CG.rac:CG.local+'|'+trs.join('+')+'|'+CG.rac;if(CG.totalDe!==chave){const mesmaRac=CG.totalDe!=null&&String(CG.totalDe).split('|').pop()===String(CG.rac);CG.total=CG.avulso?0:(sg.tot||0);CG.totalAuto=CG.total;CG.totalDe=chave;if(!mesmaRac)CG.ordem=null;  /* a Ordem é independente: continua valendo se a ração é a mesma */
     CG.ja={};CG.sobModo='rac';CG.sobRac=null;CG.sobKg=0;CG.vgBaixa=false;CG.mrAberto=false;CG.mrBaixa=false;CG.ordAberto=false;CG.jaAberto=false;CG.man={};CG.manAberto=false;CG.desm=[];
-    /* currais deste trato que já foram carregados hoje em outra batida: já vêm desmarcados (fica só o que falta) */
-    if(!CG.avulso&&CG.trato){const L=cCurrCarga(trs);CG.desm=L.filter(x=>x.feito||!(x.kg>0)).map(x=>x.c);if(L.some(x=>x.forn>0)||CG.desm.length)cExpAplicar();}   /* já tratados vêm desmarcados; parciais entram só com o que falta */
+    /* currais deste trato já fornecidos hoje: já vêm desmarcados (fica só o que falta fornecer) */
+    if(!CG.avulso&&CG.trato){const L=cCurrCarga(trs);CG.desm=L.filter(x=>x.feito||!(x.kg>0)).map(x=>x.c);if(L.some(x=>x.forn>0)||CG.desm.length)cExpAplicar();}   /* já fornecidos vêm desmarcados; parciais entram só com o que falta fornecer */
     CG.expAberto=false;  /* a lista de currais começa recolhida; abre no Expandir tratos */
     cSave();}
   if(CG.abrirDepois){if(CG.abrirDepois==='man')CG.manAberto=true;else CG.jaAberto=true;CG.abrirDepois=null;cSave();}
@@ -5534,7 +5534,7 @@ function cTratoPendente(k){const hj=hojeKey();if(typeof fornPendentes==='functio
   return !gTodos('carga').some(c=>c.dia===hj&&(c.local||'')===(CG.local||'')&&(!CG.rac||c.racao===CG.rac)&&((c.tratos&&c.tratos.length?c.tratos:[c.trato]).map(Number).includes(+k)));}
 /* Expandir tratos: mostra os currais que entram no total da batida; todos marcados; desmarcar tira a quantidade daquele curral */
 /* v547: o carregamento é pelo que FALTA FORNECER: kg de cada curral = previsto − já fornecido hoje no trato */
-const cTol=pv=>Math.max(20,(+pv||0)*0.03);   // diferença pequena = curral já tratado
+const cTol=pv=>Math.max(20,(+pv||0)*0.03);   // diferença pequena = curral já fornecido
 function cFornHoje(c,k){const hj=hojeKey();let f=0,h='';try{(typeof HIST!=='undefined'?HIST:[]).forEach(r=>{if(r.dia===hj&&+r.trato===+k&&r.curral===c&&+r.forn>0){f+=+r.forn;if(r.hora)h=r.hora;}});}catch(e){}return {f,h};}
 function cCurrCarga(trs){const mp=new Map();trs.forEach(k=>{const m=(S.prev||{})[String(k)]||{};sugestaoCarga(k,CG.rac,CG.local).cs.forEach(c=>{const pv=+m[c]||0,F=cFornHoje(c,k),o=mp.get(c)||{c,prev:0,forn:0,kg:0,hora:''};
     o.prev+=pv;o.forn+=F.f;if(F.h)o.hora=F.h;o.kg+=Math.max(0,pv-F.f);mp.set(c,o);});});
@@ -5543,11 +5543,11 @@ function cCurrCarga(trs){const mp=new Map();trs.forEach(k=>{const m=(S.prev||{})
 function cJaCarr(trs){const m=new Map(),hj=hojeKey();try{gTodos('carga').filter(c=>c.dia===hj&&Array.isArray(c.cur)&&(c.local||'')===(CG.local||'')&&c.racao===CG.rac&&(c.tratos||[c.trato]).some(k=>trs.includes(+k)))
   .sort((a,b)=>(a.ts0||0)-(b.ts0||0)).forEach(c=>c.cur.forEach(n=>{if(!m.has(n))m.set(n,'carregado'+(c.hora?' '+c.hora:''));}));}catch(e){}
   /* curral que já foi tratado (fornecido) hoje num destes tratos também conta como já carregado (ex.: batidas de antes, que não guardavam os currais) */
-  try{(typeof HIST!=='undefined'?HIST:[]).filter(r=>r.dia===hj&&trs.includes(+r.trato)&&+r.forn>0).sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(r=>{if(!m.has(r.curral))m.set(r.curral,'tratado'+(r.hora?' '+r.hora:''));});}catch(e){}
+  try{(typeof HIST!=='undefined'?HIST:[]).filter(r=>r.dia===hj&&trs.includes(+r.trato)&&+r.forn>0).sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(r=>{if(!m.has(r.curral))m.set(r.curral,'fornecido'+(r.hora?' '+r.hora:''));});}catch(e){}
   return m;}
-function cCurLbl(x,jh){if(x.feito)return `<i class="kg">${nf(x.prev)} kg</i> · <em>✓ tratado${x.hora?' '+esc(x.hora):''}</em>`;
-  if(x.forn>0)return `<i class="kg">falta ${nf(x.kg)} kg</i> · <em>tratou ${nf(x.forn)} de ${nf(x.prev)}</em>`;
-  return `<i class="kg">${nf(x.kg)} kg</i>${jh&&/^carregado/.test(jh)?` · <em>${esc(jh)} · falta tratar</em>`:''}`;}
+function cCurLbl(x,jh){if(x.feito)return `<i class="kg">${nf(x.prev)} kg</i> · <em>✓ fornecido${x.hora?' '+esc(x.hora):''}</em>`;
+  if(x.forn>0)return `<i class="kg">falta ${nf(x.kg)} kg</i> · <em>fornecido ${nf(x.forn)} de ${nf(x.prev)}</em>`;
+  return `<i class="kg">${nf(x.kg)} kg</i>${jh&&/^carregado/.test(jh)?` · <em>${esc(jh)} · falta fornecer</em>`:''}`;}
 function cExpHTML(trs,parte){const L=cCurrCarga(trs);if(!L.length)return '';const ds=CG.desm||[],nM=L.filter(x=>!ds.includes(x.c)).length,ja=cJaCarr(trs);
   const tog=`<button type="button" class="mini cExpTog${CG.expAberto?' sel':''}" data-cexp="1">${CG.expAberto?'▲ Recolher tratos':'▼ Expandir tratos'} · ${nM} de ${L.length} currais</button>`;
   if(parte==='tog')return tog;   /* botão fica na grade do trato (abaixo do ◀ Trato ▶) */
