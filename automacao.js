@@ -303,12 +303,14 @@ function ultPontoTxt(){try{let u=A.ultP;if(!u){try{u=JSON.parse(localStorage.get
 function balAlerta(cl,segs){try{
   const vis=id=>{const e=$(id);return !!(e&&!e.hidden&&e.offsetParent!==null);};
   let ab=false;try{ab=!(typeof modoVer!=='undefined'&&modoVer)&&((vis('viewAutoC')&&typeof CG!=='undefined'&&CG&&!!CG.ativa)||(vis('viewAuto')&&!!(window.filtroForn&&filtroForn())));}catch(e){}
-  const ruim=ab&&(cl==='ruim'||cl==='desc'||(segs==null&&A.fonte&&Date.now()-(A.tCon||0)>6000));
-  let bx=$('balAlerta');if(ruim&&!bx){bx=document.createElement('div');bx.id='balAlerta';bx.setAttribute('role','alert');document.body.appendChild(bx);}
+  const ruim0=ab&&(cl==='ruim'||cl==='desc'||(segs==null&&A.fonte&&Date.now()-(A.tCon||0)>6000));
+  if(!ruim0)A.balAlertaEsc=0;const ruim=ruim0&&!(A.balAlertaEsc&&Date.now()<A.balAlertaEsc);   // tocou no aviso: esconde por 1 min (para usar o menu, atualizar etc.)
+  let bx=$('balAlerta');if(ruim&&!bx){bx=document.createElement('div');bx.id='balAlerta';bx.setAttribute('role','alert');document.body.appendChild(bx);
+    bx.addEventListener('click',()=>{A.balAlertaEsc=Date.now()+60000;bx.hidden=true;document.body.classList.remove('comBalAlerta');});}
   if(ruim&&!A.balAlertaAnt){try{navigator.vibrate&&navigator.vibrate([400,200,400]);}catch(e){}try{diagLog('aviso_sem_sinal',{motivo:!A.fonte?'desconectada':A.btReconectando?'reconectando':'sem_peso',hold:!!A.holdApp,ult:A.ultP||null});}catch(e){}}
   A.balAlertaAnt=ruim;
   if(bx){bx.hidden=!ruim;if(ruim){const por=!A.fonte?'A balança está DESCONECTADA':A.btReconectando?'Reconectando a balança…':segs==null?'Esperando o peso da balança…':`Sem peso há ${Math.round(segs)} s`;
-    const h=`<b>⚠ BALANÇA SEM SINAL</b><span>${por}</span><em>NÃO coloque produto agora: o tablet não está contando e a balança pode estar travada</em>${(t=>t?`<small class="balUlt">${t}</small>`:'')(ultPontoTxt())}`;if(bx.innerHTML!==h)bx.innerHTML=h;}}
+    const h=`<b>⚠ BALANÇA SEM SINAL</b><span>${por}</span><em>NÃO coloque produto agora: o tablet não está contando e a balança pode estar travada</em>${(t=>t?`<small class="balUlt">${t}</small>`:'')(ultPontoTxt())}<small class="balEsc">Toque aqui para esconder por 1 minuto</small>`;if(bx.innerHTML!==h)bx.innerHTML=h;}}
   document.body.classList.toggle('comBalAlerta',ruim);}catch(e){}}
 window.recolherBal=()=>{A.balRec=true;aplicarBalRec();};
 function aplicarBalRec(){[['aBox',$('aBox')&&$('aBox').querySelector(':scope>section')],['acBox',$('acBox')&&$('acBox').querySelector(':scope>section')]].forEach(([_,sec])=>{if(!sec)return;
