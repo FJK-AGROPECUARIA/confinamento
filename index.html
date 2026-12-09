@@ -1419,7 +1419,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='549';
+const APP_VERSAO='550';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -3172,12 +3172,16 @@ function renderHist(){try{aplicarRenomesHist();}catch(e){}
   if(!HD.per&&HD.t===-1&&PDC){selModo=false;const [pa]=intervaloHist(),L=totaisPorCurral(regs),mp=new Map(L.map(x=>[x.curral,x]));
     const ord=c=>{const i=S.cadastro.indexOf(c);return i<0?999:i;},ltZ=c=>{try{const x=G.it[idLeit(pa,c)];return !!(x&&!x.del&&x.semTrato);}catch(e){return false;}},   /* leitura feita com 0 kg = sem trato neste dia (não é falta de leitura) */
       cand=pa>=hojeKey()&&typeof cochoCurrais==='function'&&gOk()?(()=>{try{return cochoCurrais(pa).filter(c=>curralAtivo(c,pa)&&!(PDC[c]>0)&&!mp.has(c)&&(localSel==='T'||linhaDe(c)===localSel));}catch(e){return [];}})():[],
-      semL=new Set(cand.filter(c=>!ltZ(c))),semT=new Set(cand.filter(ltZ)),
+      temLt=c=>{try{const x=G.it[idLeit(pa,c)];return !!(x&&!x.del);}catch(e){return true;}},
+      /* v550: hoje, curral com previsto mas SEM leitura de cocho do dia: o previsto ainda é o de ontem → mostra "falta leitura" e não entra no total */
+      cand2=pa>=hojeKey()&&typeof cochoCurrais==='function'&&gOk()?(()=>{try{return cochoCurrais(pa).filter(c=>curralAtivo(c,pa)&&PDC[c]>0&&!mp.has(c)&&!temLt(c)&&(localSel==='T'||linhaDe(c)===localSel));}catch(e){return [];}})():[],
+      semL=new Set(cand.filter(c=>!ltZ(c)).concat(cand2)),semT=new Set(cand.filter(ltZ)),
       cs=[...new Set(Object.keys(PDC).concat(L.map(x=>x.curral),[...semL],[...semT]))].sort((a,b)=>ord(a)-ord(b)||alfa(a,b));
-    let TP=0,TF=0;const lin=cs.map(c=>{const pv=PDC[c]||0,x=mp.get(c),fo=x?x.forn:0;TP+=pv;TF+=fo;const dif=fo-pv;
+    let TP=0,TF=0;const lin=cs.map(c=>{const pv=semL.has(c)?0:(PDC[c]||0),x=mp.get(c),fo=x?x.forn:0;TP+=pv;TF+=fo;const dif=fo-pv;
       if(semT.has(c))return `<tr class="hSemLt"><td class="hora"></td><td class="c">${esc(c)}</td><td colspan="3" style="text-align:left;color:#5b6b7a;font-weight:700;white-space:nowrap">0 kg · sem trato neste dia</td></tr>`;
-      if(semL.has(c))return `<tr class="hSemLt"><td class="hora"></td><td class="c">${esc(c)}</td><td colspan="3" style="text-align:left;color:#b26a00;font-weight:700;white-space:nowrap">⏳ falta leitura</td></tr>`;
+      if(semL.has(c))return `<tr class="hSemLt"><td class="hora"></td><td class="c">${esc(c)}</td><td colspan="3" style="text-align:left;color:#b26a00;font-weight:700;white-space:nowrap">⏳ falta leitura${PDC[c]>0?` <small style="color:#7a8794;font-weight:600">· ontem ${fmt(PDC[c])} kg</small>`:''}</td></tr>`;
       return `<tr><td class="hora"></td><td class="c">${esc(c)}</td><td>${fmt(pv)}</td><td><b>${x?fmt(fo):'—'}</b></td><td class="${classeDesv(dif,pv)}">${sgn(dif)}</td></tr>`;}).join('');
+    if(cand2.length){$('hPrev').textContent=TP?fmt(TP):'—';$('hDif').textContent=TP||TF?sgn(TF-TP):'—';$('hDif').className='num '+(TP||TF?classeDesv(TF-TP,TP):'');}   /* sem leitura não conta no previsto do dia */
     $('tbHist').innerHTML=cs.length?`<tr class="grp"><td colspan="5">${diaBR(pa)} · Total do dia (todos os tratos)</td></tr>`+totHTML(TP,TF,TF-TP)+lin:`<tr><td colspan="5" class="note" style="text-align:left">Nada previsto nem realizado nesse dia.</td></tr>`;if($('hEdFim'))$('hEdFim').innerHTML='';}
   else if(HD.per||HD.t===-1){selModo=false;const L=totaisPorCurral(regs),[pa,pb]=intervaloHist();
     $('tbHist').innerHTML=regs.length?`<tr class="grp"><td colspan="5">${HD.per?`Total do período · ${diaBR(pa)} a ${diaBR(pb)}`:`${diaBR(pa)} · Total do dia (todos os tratos)`}</td></tr>`+totHTML(p,f,f-p)+
