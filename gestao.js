@@ -18,11 +18,12 @@ const GDB=(()=>{let p=null;const abrir=()=>p||(p=new Promise((ok,no)=>{try{const
 function gLoad(){try{const x=JSON.parse(localStorage.getItem(GK));if(x&&x.it)G=x;}catch(e){}G.it=G.it||{};G.pend=G.pend||[];}
 let gProntoIdb=false,gSalvarDepois=false;
 /* só grava depois de ler o IndexedDB (senão uma gravação parcial no início poderia sobrescrever os dados guardados) */
-function gSave(){if(!gProntoIdb){gSalvarDepois=true;return;}const v=JSON.stringify(G);
+var G_VER=1;   /* v558: muda quando os dados mudam (gravou aqui ou chegou da nuvem): as contas pesadas só se refazem nessa hora */
+function gSave(){G_VER++;if(!gProntoIdb){gSalvarDepois=true;return;}const v=JSON.stringify(G);
   GDB.put(GK,v).then(()=>{try{localStorage.removeItem(GK);}catch(e){}})
     .catch(()=>{try{localStorage.setItem(GK,v);}catch(e){toast('Memória do celular cheia');}});}
 function gJuntar(x){if(!x||!x.it)return false;let mud=false;
-  for(const u in x.it){const a=G.it[u],b=x.it[u];if(!b)continue;if(!a||(+b.ts||0)>(+a.ts||0)){G.it[u]=b;mud=true;}}
+  for(const u in x.it){const a=G.it[u],b=x.it[u];if(!b)continue;if(!a||(+b.ts||0)>(+a.ts||0)){G.it[u]=b;mud=true;}}if(mud)G_VER++;
   for(const u of (x.pend||[]))if(!G.pend.includes(u)){G.pend.push(u);mud=true;}
   return mud;}
 gLoad();
@@ -2000,8 +2001,8 @@ function textoRel(){const r=GT.relRes||[];return r.map(([a,b],i)=>i===0?`*${b}*`
 /* ---------- leitura de cocho ---------- */
 const idLeit=(dia,c)=>'lc-'+dia+'-'+chave(c);
 /* v551: fornecido antes da leitura de cocho do dia → registra sem previsto (prev 0); o previsto de ontem só serve de guia */
-let prevRegCache={k:'',set:null,res:null};   /* v556: decide uma vez na abertura do fornecimento (quem está sem leitura fica sem previsto até fechar esse fornecimento); fora do fornecimento, refaz a cada 5 min */
-window.prevRegistro=(c,pv,dia)=>{try{dia=dia||hojeKey();if(dia!==hojeKey()||!gOk())return pv;const f=typeof S!=='undefined'&&S&&S.forn,k=f&&f.ativo&&f.dia===dia?'F'+f.ts0:dia+'|'+Math.floor(Date.now()/300000);
+let prevRegCache={k:'',set:null,res:null};   /* v556: decide uma vez na abertura do fornecimento (quem está sem leitura fica sem previsto até fechar esse fornecimento); fora do fornecimento, só refaz quando os dados mudam (G_VER) */
+window.prevRegistro=(c,pv,dia)=>{try{dia=dia||hojeKey();if(dia!==hojeKey()||!gOk())return pv;const f=typeof S!=='undefined'&&S&&S.forn,k=f&&f.ativo&&f.dia===dia?'F'+f.ts0:dia+'|'+G_VER;
   if(prevRegCache.k!==k||!prevRegCache.set)prevRegCache={k,set:new Set(cochoCurrais(dia)),res:new Map()};if(!prevRegCache.set.has(c))return pv;
   if(!prevRegCache.res.has(c)){const x=G.it[idLeit(dia,c)];prevRegCache.res.set(c,!(x&&!x.del));}return prevRegCache.res.get(c)?0:pv;}catch(e){return pv;}};
 function cochoCurrais(dia){const set=new Set();const A=gTodos('lote').filter(l=>cabPres(l,dia)>0);A.forEach(l=>set.add(curralEm(l,dia)));
@@ -4067,7 +4068,7 @@ let cTec=null,cBuf='';
 function cPrevTr(){const out={};if(CG.avulso||!CG.trato)return out;const ds=CG.desm||[];[+CG.trato].concat(CG.juntos||[]).forEach(k=>{const m=(S.prev||{})[String(k)]||{};out[k]=sugestaoCarga(k,CG.rac,CG.local).cs.filter(c=>!ds.includes(c)).reduce((a,c)=>a+(+m[c]||0),0);});return out;}
 function hhmm(ts){return ts?new Date(+ts).toTimeString().slice(0,5):'';}
 function sugestaoCarga(trato,racId,loc){const hj=hojeKey(),m=(S.prev||{})[String(trato)]||{},cs=[];let tot=0;
-  gTodos('lote').filter(l=>cabPres(l,hj)>0).forEach(l=>{const r=racaoEm(l,hj),c=curralEm(l,hj);if(r&&r.uid===racId&&(!loc||linhaDe(c)===loc)&&(typeof curralAtivo!=='function'||curralAtivo(c))&&typeof m[c]==='number'&&m[c]>0&&!cs.includes(c)){cs.push(c);tot+=m[c];}});
+  gTodos('lote').filter(l=>cabPres(l,hj)>0).forEach(l=>{const r=racaoEm(l,hj),c=curralEm(l,hj);if(r&&r.uid===racId&&(!loc||linhaDe(c)===loc)&&(typeof curralAtivo!=='function'||curralAtivo(c))&&typeof m[c]==='number'&&m[c]>0&&!(window.prevRegistro&&prevRegistro(c,m[c])===0)&&!cs.includes(c)){cs.push(c);tot+=m[c];}   /* v558: curral sem leitura de cocho hoje não entra na carga */});
   return {cs:cs.sort(alfa),tot};}
 function itensCarga(racId,total){const r=G.it[racId];const cp=r&&!r.del?compRacao(r,hojeKey()):null;if(!cp)return [];
   let resto=Math.round(total);return ordenarRac(r,cp.itens,i=>i.ins?i.ins.uid:'').map((i,k,a)=>{const kg=k===a.length-1?resto:Math.round(total*i.pMN/100);resto-=kg;return {ins:i.ins?i.ins.uid:'',nome:i.nome,pMN:i.pMN,prev:kg,ini:null,fim:null,real:null};});}

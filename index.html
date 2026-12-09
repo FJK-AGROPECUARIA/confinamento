@@ -1419,7 +1419,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='557';
+const APP_VERSAO='558';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -2330,7 +2330,7 @@ function infoCurral(n){try{const it=gOk()&&G.it.currais;return (it&&!it.del&&it.
 const _cgM={};   /* v557: um cache por dia (hoje e amanhã não se apagam um ao outro) */
 /* d: dia a conferir (padrão hoje). Ex.: leitura de amanhã de um curral cujo lote só entra amanhã */
 function curralComGado(n,d){try{if(!gOk()||typeof cochoCurrais!=='function'||typeof gTodos!=='function')return true;const hj=d||hojeKey(),ag=Date.now();
-  let m=_cgM[hj];if(!m||ag-m.t>300000){   /* v557: refaz a cada 5 min (era 1,5 s: pesava durante o trato) */const L=gTodos('lote');m=_cgM[hj]={t:ag,s:L.length?new Set(cochoCurrais(hj)):null};}
+  const f=S&&S.forn,vk=f&&f.ativo&&f.dia===hj?'F'+f.ts0:'V'+(typeof G_VER!=='undefined'?G_VER:0);let m=_cgM[hj];if(!m||!m.s||m.k!==vk){   /* v558: refaz só ao abrir o fornecimento ou quando os dados mudam (atualizou o app / chegou da nuvem) */const L=gTodos('lote');m=_cgM[hj]={k:vk,t:ag,s:L.length?new Set(cochoCurrais(hj)):null};}
   return !m.s||m.s.has(n);}catch(e){return true;}}
 const curralAtivo=(n,d)=>infoCurral(n).inativo!==true&&curralComGado(n,d);
 const linhaDe=n=>{const t=infoCurral(n).tipo;if(t==='C'||t==='P')return t;return /^C-/.test(n)?'C':/^P-/.test(n)?'P':'O';};
