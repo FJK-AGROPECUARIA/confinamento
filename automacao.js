@@ -13,7 +13,7 @@ const A={fonte:null,status:'Desconectado',peso:null,amostras:[],estavel:false,va
   est:'aguardando',base:null,menor:null,avisou1:false,avisou2:false,bruto:[],buf:'',
   bt:null,btChars:[],ws:null,sim:null,wake:null,ultDado:0};
 window.AUTO=A;
-const CFG_PADRAO={bleUuid:'',bleCmd:'',tol:10,tempo:4,minDesc:30,amarelo:100,vermelho:50,continuo:20,antecipa:1,ws:'ws://10.10.100.254:6432',som:true,holdAuto:1,tagOn:1,filtro:3,enq:1,prever:1,fornInst:1,passo:5};
+const CFG_PADRAO={bleUuid:'',bleCmd:'',tol:10,tempo:4,minDesc:30,amarelo:100,vermelho:50,continuo:20,antecipa:1,ws:'ws://10.10.100.254:6432',som:true,holdAuto:1,tagOn:1,filtro:3,enq:1,prever:1,fornInst:1,passo:5,btNomes:''};
 /* Ajustes da balança: ficam na nuvem (item 'cfgBalanca' da Gestão), então mudar num aparelho muda em todos */
 function cfgNuvem(){try{return (typeof G!=='undefined'&&G.it&&G.it.cfgBalanca)||null;}catch(e){return null;}}
 function cfg(){if(!S.auto)S.auto={};
@@ -347,11 +347,13 @@ async function conectarBt(soBalanca){
   desconectar(false);A.btGen=(A.btGen||0)+1;A.btReconectando=false;   // conexão nova: tentativa antiga que ficou pendurada não mexe mais
   try{
     setStatus('Escolha a balança na lista…','wait');
-    let dev;if(soBalanca){try{dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'NEW EZ'},{namePrefix:'NEW'},{namePrefix:'EZ'},{namePrefix:'DIGI'}],optionalServices:servicosBle()});}catch(x){if(x&&x.name==='NotFoundError'){   /* v560: não achou na lista da balança: oferece procurar entre todos os aparelhos Bluetooth */
+    let dev;if(soBalanca){try{dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'NEW EZ'},{namePrefix:'NEW'},{namePrefix:'EZ'},{namePrefix:'DIGI'},...String(cfg().btNomes||'').split('|').filter(Boolean).map(n=>({name:n}))],optionalServices:servicosBle()});}catch(x){if(x&&x.name==='NotFoundError'){   /* v560: não achou na lista da balança: oferece procurar entre todos os aparelhos Bluetooth */
       if(!(window.perg&&await perg('Não achou a balança?','Procurar entre todos os aparelhos Bluetooth por perto (o nome da balança pode estar diferente).','Mostrar todos','Cancelar',true)))throw x;}dev=null;}}
     if(!dev)dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:servicosBle()});
     A.bt=dev;A.fonte='bt';marcarFonte();
     try{localStorage.setItem('btUltimo',dev.id||'');}catch(e){}
+    /* v561: balança escolhida em "Mostrar todos" com nome fora do padrão: guarda o nome (nos Ajustes da nuvem) para aparecer direto na lista nos outros aparelhos também */
+    try{const nm=String(dev.name||'').trim(),L=String(cfg().btNomes||'').split('|').filter(Boolean);if(nm&&!/^(NEW|EZ|DIGI)/i.test(nm)&&!L.includes(nm)&&L.length<8){L.push(nm);cfg().btNomes=L.join('|');salvarCfg();}}catch(e){}
     ligarQueda(dev);
     await btAbrir(dev);
   }catch(e){
