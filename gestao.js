@@ -18,12 +18,12 @@ const GDB=(()=>{let p=null;const abrir=()=>p||(p=new Promise((ok,no)=>{try{const
 function gLoad(){try{const x=JSON.parse(localStorage.getItem(GK));if(x&&x.it)G=x;}catch(e){}G.it=G.it||{};G.pend=G.pend||[];}
 let gProntoIdb=false,gSalvarDepois=false;
 /* só grava depois de ler o IndexedDB (senão uma gravação parcial no início poderia sobrescrever os dados guardados) */
-var G_VER=1;   /* v558: muda quando os dados mudam (gravou aqui ou chegou da nuvem): as contas pesadas só se refazem nessa hora */
-function gSave(){G_VER++;if(!gProntoIdb){gSalvarDepois=true;return;}const v=JSON.stringify(G);
+var G_VER=1;const G_VER_IGN=new Set(['diag','diagc','ultponto','cfgBalanca','log']);   /* registros automáticos da balança não contam */   /* v558: muda quando os dados mudam (gravou aqui ou chegou da nuvem): as contas pesadas só se refazem nessa hora */
+function gSave(){if(!gProntoIdb){gSalvarDepois=true;return;}const v=JSON.stringify(G);
   GDB.put(GK,v).then(()=>{try{localStorage.removeItem(GK);}catch(e){}})
     .catch(()=>{try{localStorage.setItem(GK,v);}catch(e){toast('Memória do celular cheia');}});}
 function gJuntar(x){if(!x||!x.it)return false;let mud=false;
-  for(const u in x.it){const a=G.it[u],b=x.it[u];if(!b)continue;if(!a||(+b.ts||0)>(+a.ts||0)){G.it[u]=b;mud=true;}}if(mud)G_VER++;
+  for(const u in x.it){const a=G.it[u],b=x.it[u];if(!b)continue;if(!a||(+b.ts||0)>(+a.ts||0)){G.it[u]=b;mud=true;if(!G_VER_IGN.has(b.tipo))G_VER++;}}
   for(const u of (x.pend||[]))if(!G.pend.includes(u)){G.pend.push(u);mud=true;}
   return mud;}
 gLoad();
@@ -74,7 +74,7 @@ function gJuntarItem(a,b){const A=gChaves(a),B=gChaves(b),m=JSON.parse(JSON.stri
   m.altK=K;m.ts=Math.max(+a.ts||0,+b.ts||0);if(m.tsOrd==null&&a.tsOrd!=null)m.tsOrd=a.tsOrd;
   if(m.del&&Object.keys(K).some(k=>k!=='del'&&K[k]>(K.del||0)))m.del=0;   // alterado depois de apagado: volta a valer
   return {m,usouA}}
-function gPut(x){ENT_C=null;APC=null;PM_C=null;const old=G.it[x.uid];
+function gPut(x){if(!G_VER_IGN.has(x&&x.tipo))G_VER++;ENT_C=null;APC=null;PM_C=null;const old=G.it[x.uid];
   /* movimento de estoque: guarda a ordem em que foi lançado (editar a obs/o fornecedor não pode mudar a ordem do dia e o saldo) */
   if(x.tipo==='estmov'&&!x.tsOrd)x.tsOrd=(old&&(old.tsOrd||old.ts))||Date.now();
   x.ts=Math.max(Date.now(),old?(old.ts||0)+1:0);try{gCarimbar(old,x,x.ts)}catch(e){}G.it[x.uid]=x;if(!G.pend.includes(x.uid))G.pend.push(x.uid);gSave();gAgendar();}
@@ -101,13 +101,13 @@ async function gSync(puxar){
       const r=await fetch(apiUrl()+'?acao=gestao',{cache:'no-store'});const j=await r.json();
       if(j&&j.ok&&Array.isArray(j.itens)){let mud=false;try{marcarAtualiz();}catch(e){}
         j.itens.forEach(x=>{if(!x||!x.uid)return;const l=G.it[x.uid];
-          if(!l){G.it[x.uid]=x;mud=true;return}
+          if(!l){G.it[x.uid]=x;mud=true;if(!G_VER_IGN.has(x.tipo))G_VER++;return}
           if((+x.ts||0)===(+l.ts||0))return;
           const nova=(+x.ts||0)>(+l.ts||0),J=nova?gJuntarItem(l,x):gJuntarItem(x,l),pend=G.pend.includes(x.uid);
-          if(nova&&!pend&&!J.usouA){G.it[x.uid]=x;mud=true;return}      // só a nuvem mudou: fica igual à nuvem
+          if(nova&&!pend&&!J.usouA){G.it[x.uid]=x;mud=true;if(!G_VER_IGN.has(x.tipo))G_VER++;return}      // só a nuvem mudou: fica igual à nuvem
           if(!nova&&!J.usouA)return;                                    // a nuvem não tem nada mais novo
           /* v519: os dois mexeram: junta campo a campo e manda o resultado para a nuvem */
-          J.m.ts=Math.max(Date.now(),(+x.ts||0)+1,(+l.ts||0)+1);G.it[x.uid]=J.m;if(!G.pend.includes(x.uid))G.pend.push(x.uid);mud=true;});
+          J.m.ts=Math.max(Date.now(),(+x.ts||0)+1,(+l.ts||0)+1);G.it[x.uid]=J.m;if(!G.pend.includes(x.uid))G.pend.push(x.uid);mud=true;if(!G_VER_IGN.has(x.tipo))G_VER++;});
         if(G.pend.length)setTimeout(()=>gSync(false).catch(()=>{}),1500);   // v519: manda o que foi juntado
         if(mud){gSave();try{aplicarRenomesHist();limparPrevRenomes();}catch(e){}if(!$('viewGest').hidden&&!gEditando())gRenderManter();}
         window.gPuxouOk=true;recalcUmaVez();
