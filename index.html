@@ -1419,7 +1419,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='556';
+const APP_VERSAO='557';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -2327,11 +2327,11 @@ function snapTratos(c,o){const r={};for(let k=1;k<=MAXT;k++){const v=(o[k]||{})[
 /* Soma do previsto por linha: C = confinamento, P = pasto TIP */
 function infoCurral(n){try{const it=gOk()&&G.it.currais;return (it&&!it.del&&it.v&&it.v[n])||{};}catch(e){return {};}}
 /* curral sem animais hoje (sem lote ou lote com 0 cab) também conta como inativo: não aparece na leitura, previsto, trato nem carregamento */
-let _cgM={t:0,d:'',s:null};
+const _cgM={};   /* v557: um cache por dia (hoje e amanhã não se apagam um ao outro) */
 /* d: dia a conferir (padrão hoje). Ex.: leitura de amanhã de um curral cujo lote só entra amanhã */
 function curralComGado(n,d){try{if(!gOk()||typeof cochoCurrais!=='function'||typeof gTodos!=='function')return true;const hj=d||hojeKey(),ag=Date.now();
-  if(!_cgM.s||_cgM.d!==hj||ag-_cgM.t>1500){const L=gTodos('lote');_cgM={t:ag,d:hj,s:L.length?new Set(cochoCurrais(hj)):null};}
-  return !_cgM.s||_cgM.s.has(n);}catch(e){return true;}}
+  let m=_cgM[hj];if(!m||ag-m.t>300000){   /* v557: refaz a cada 5 min (era 1,5 s: pesava durante o trato) */const L=gTodos('lote');m=_cgM[hj]={t:ag,s:L.length?new Set(cochoCurrais(hj)):null};}
+  return !m.s||m.s.has(n);}catch(e){return true;}}
 const curralAtivo=(n,d)=>infoCurral(n).inativo!==true&&curralComGado(n,d);
 const linhaDe=n=>{const t=infoCurral(n).tipo;if(t==='C'||t==='P')return t;return /^C-/.test(n)?'C':/^P-/.test(n)?'P':'O';};
 /* nome da ração (dieta) do curral no dia do histórico; sem lote/ração cadastrada, mostra o local */
