@@ -4313,6 +4313,10 @@ function cClique(e){
     q.then(v=>{if(!v)return;b._okConf=1;try{b.click();}finally{b._okConf=0;}});return;}
   if(a==='imgCarga'||a==='xlsCarga')return a==='imgCarga'?imgCarga():xlsCarga();
   if(bloqueado())return;
+  /* v562: total da batida diferente do que os currais marcados pedem (mexido na mão / botões ±50): confirma antes de iniciar */
+  if(a==='iniciar'&&!b._okTot&&!b._okPrev&&!b._okIni&&!CG.ativa&&!CG.avulso&&CG.trato){try{const sg=cTotSug(),t=+CG.total||0;
+    if(sg>0&&Math.abs(t-sg)>Math.max(50,sg*0.05)){confirmaVermelho('Total diferente do previsto',`Os currais marcados pedem ${nf(sg)} kg, mas o total a carregar está em ${nf(t)} kg (${t>sg?'+':''}${nf(t-sg)} kg).`,`Usar o previsto (${nf(sg)} kg)`,`Manter ${nf(t)} kg`,true).then(v=>{if(v){CG.total=sg;CG.totalAuto=sg;cSave();cRender();}
+      const bt=document.querySelector('[data-c="iniciar"]')||b;bt._okTot=1;try{bt.click();}finally{bt._okTot=0;}});return;}}catch(e){}}
   /* antes de iniciar o carregamento: atualiza o previsto (leitura de cocho de outro aparelho); se o total mudou, mostra e pede para conferir */
   if(a==='iniciar'&&!b._okPrev&&!b._okIni&&!CG.ativa&&typeof prevAtualizarAgora==='function'){(async()=>{if(CG.prevChecando)return;CG.prevChecando=true;let r;
       try{toast('Atualizando o previsto…');r=await prevAtualizarAgora();}finally{CG.prevChecando=false;}
@@ -4323,7 +4327,7 @@ function cClique(e){
       if(r.mudou&&!CG.avulso&&CG.local&&CG.totalAuto==null){const antes=+CG.total||0;try{cExpAplicar();}catch(e){}cSave();cRender();const novo=+CG.total||0;
         if(Math.round(novo)!==Math.round(antes)){await confirmaVermelho('Previsto atualizado',`A leitura de cocho mudou o previsto. Total do carregamento: ${nf(antes)} → ${nf(novo)} kg. Confira e toque em ▶ Iniciar carregamento de novo.`,'Entendi, vou conferir','Fechar',true);return;}}
       try{window.diagLog&&diagLog('batida_prev',{local:CG.local,tratos:[+CG.trato].concat(CG.juntos||[]),prevTr:cPrevTr(),total:CG.total,conferido:hhmm(S.prevChecadoEm),nuvemOk:!!r.ok,mudou:!!r.mudou});}catch(e){}
-      const bt=document.querySelector('[data-c="iniciar"]')||b;bt._okPrev=1;try{bt.click();}finally{bt._okPrev=0;}})();return;}
+      const bt=document.querySelector('[data-c="iniciar"]')||b;bt._okPrev=1;bt._okTot=1;try{bt.click();}finally{bt._okPrev=0;bt._okTot=0;}})();return;}
   if(a==='iniciar'&&!b._okIni&&!CG.avulso&&CG.local&&typeof fornCurrais==='function'&&typeof fornPendentes==='function'){
     const trs=[+CG.trato].concat((CG.juntos||[]).map(Number).filter(k=>k!==+CG.trato)).filter(k=>k>0),fe=trs.filter(k=>fornCurrais(CG.local,CG.rac,k).length&&!fornPendentes(CG.local,CG.rac,k).length);
     if(fe.length){confirmaVermelho('Deseja realmente iniciar o carregamento?',`${fe.length>1?'Os Tratos '+fe.join(' e '):'O Trato '+fe[0]} (${NOMELOC[CG.local]}) já ${fe.length>1?'foram realizados':'foi realizado'} hoje: todos os currais já foram tratados.`,'Sim, iniciar mesmo assim','Não, voltar').then(v=>{if(!v)return;b._okIni=1;try{b.click();}finally{b._okIni=0;}});return;}}
