@@ -350,6 +350,8 @@ async function conectarBt(soBalanca){
     let dev;if(soBalanca){try{dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'NEW EZ'},{namePrefix:'NEW'},{namePrefix:'EZ'},{namePrefix:'DIGI'},...String(cfg().btNomes||'').split('|').filter(Boolean).map(n=>({name:n}))],optionalServices:servicosBle()});}catch(x){if(x&&x.name==='NotFoundError'){   /* v560: não achou na lista da balança: oferece procurar entre todos os aparelhos Bluetooth */
       if(!(window.perg&&await perg('Não achou a balança?','Procurar entre todos os aparelhos Bluetooth por perto (o nome da balança pode estar diferente).','Mostrar todos','Cancelar',true)))throw x;}dev=null;}}
     if(!dev)dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:servicosBle()});
+    /* v563: mesmo aparelho de antes (o Chrome devolve o mesmo objeto): limpa a marca de "desconectado na mão" e derruba a conexão velha antes de abrir de novo */
+    dev._manual=false;try{if(dev.gatt.connected){dev._manual=true;dev.gatt.disconnect();await new Promise(r=>setTimeout(r,800));dev._manual=false;}}catch(e){dev._manual=false;}
     A.bt=dev;A.fonte='bt';marcarFonte();
     try{localStorage.setItem('btUltimo',dev.id||'');}catch(e){}
     /* v561: balança escolhida em "Mostrar todos" com nome fora do padrão: guarda o nome (nos Ajustes da nuvem) para aparecer direto na lista nos outros aparelhos também */
@@ -372,7 +374,8 @@ async function reconectarBt(motivo){const dev=A.bt;if(!dev||A.btReconectando)ret
   finally{if((A.btGen||0)===gen)A.btReconectando=false;}}
 /* vigia: a balança Digi-Star manda o peso o tempo todo (umas 2 vezes por segundo). Se parar 2,5 s,
    chama de novo (05); se chegar a 5 s sem peso, reconecta sozinho — mesmo que pareça "conectado". */
-setInterval(()=>{if(A.fonte!=='bt'||!A.bt||!A.digiStar||A.btReconectando)return;
+setInterval(()=>{if(A.fonte==='bt'&&A.bt&&!A.digiStar&&A.bt._ds&&!A.btReconectando&&A.tCon&&!A.ultDado&&Date.now()-A.tCon>6000){reconectarBt('Conectou sem o canal da balança');return;}   /* v563: Digi-Star conectou mas não achou o canal do peso (ficava em "esperando o primeiro peso"): reconecta sozinho */
+  if(A.fonte!=='bt'||!A.bt||!A.digiStar||A.btReconectando)return;
   const parado=Date.now()-Math.max(A.ultDado||0,A.tCon||0);
   if(parado>2500&&!A.btCutucou&&A.dsEsc){A.btCutucou=Date.now();bruto('sem peso há 2,5 s: chamando a balança de novo');semSinal('sem_peso',{});A.dsEsc.writeValue(new Uint8Array([5])).catch(()=>{});}
   if(parado>5000)reconectarBt('Balança parou de mandar o peso');},1000);
@@ -402,19 +405,21 @@ window.btAutoVoltar=async()=>{pintarBtAuto();if(A.fonte||A.autoTent||!navigator.
     /* igual era antes: se não conectar de primeira, fica tentando sozinho até a balança aparecer (ou até tocar em Desconectar) */
     try{await btAbrir(dev);try{localStorage.setItem('btUltimo',dev.id||'');}catch(e){}}catch(e){reconectarBt('Conectando na balança');}}
   catch(e){}finally{A.autoTent=false;aRender();}};
-async function btAbrir(dev){
+async function btAbrir(dev){const tok=A.btTok=(A.btTok||0)+1;const velho=()=>A.btTok!==tok||A.bt!==dev;   /* v563: só a conexão mais nova mexe no estado (uma tentativa antiga pendurada não atrapalha) */
   setStatus('Conectando em '+(dev.name||'aparelho')+'…','wait');
   const srv=await Promise.race([dev.gatt.connect(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('a balança não respondeu')),12000))]);  // não fica preso para sempre
-  let servs=[];try{servs=await srv.getPrimaryServices();}catch(e){}
+  if(velho())throw new Error('conexão antiga');
+  let servs=[];for(let t=0;t<3&&!servs.length;t++){try{servs=await srv.getPrimaryServices();}catch(e){}if(!servs.length)await new Promise(r=>setTimeout(r,500));}
+  if(velho())throw new Error('conexão antiga');
   const info=['Aparelho: '+(dev.name||'(sem nome)')];let n=0;A.btChars=[];A.btLer=[];A.btEsc=[];
   const PADRAO=/^0000(180a|1800|1801|180f)-/;  // informações do aparelho (modelo, fabricante): não é peso
-  for(const s of servs){let cs=[];try{cs=await s.getCharacteristics();}catch(e){}
+  for(const s of servs){let cs=[];for(let t=0;t<3&&!cs.length;t++){try{cs=await s.getCharacteristics();}catch(e){}if(!cs.length)await new Promise(r=>setTimeout(r,400));}
     info.push('Serviço '+s.uuid);const soInfo=PADRAO.test(s.uuid);
     for(const c of cs){const p=c.properties,tem=[p.notify&&'notify',p.indicate&&'indicate',p.read&&'read',p.write&&'write',p.writeWithoutResponse&&'writeNR'].filter(Boolean).join(',');
       info.push('  · '+c.uuid+' ['+tem+']');
       if(soInfo){if(p.read&&!dev._infoLida){try{const v=await c.readValue();info.push('    = '+JSON.stringify(txtDe(v)));}catch(e){}}continue;}
       if(p.write||p.writeWithoutResponse)A.btEsc.push(c);
-      if(p.notify||p.indicate){try{await c.startNotifications();c.addEventListener('characteristicvaluechanged',ev=>{A.btNotif=Date.now();receber(ev.target.value,'bt');});A.btChars.push(c);n++;}catch(e){info.push('    (não deixou assinar: '+(e.message||e)+')');}}
+      if(p.notify||p.indicate){try{await c.startNotifications();if(!c._fjkOuve){c._fjkOuve=true;c.addEventListener('characteristicvaluechanged',ev=>{if(A.fonte!=='bt')return;A.btNotif=Date.now();receber(ev.target.value,'bt');});}A.btChars.push(c);n++;}catch(e){info.push('    (não deixou assinar: '+(e.message||e)+')');}}
       if(p.read){A.btLer.push(c);try{const v=await c.readValue();bruto('lido '+c.uuid.slice(0,8)+': '+JSON.stringify(txtDe(v))+'   ['+hexDe(v)+']');}catch(e){}}
     }}
   dev._infoLida=true;$('aBtInfo').textContent=info.join('\n');A.btInfo=info.join('\n');if(A.holdApp)A.holdForcar=true;   // conectou (ou reabriu o app) com a balança devendo estar travada: reenvia o HOLD
@@ -422,7 +427,7 @@ async function btAbrir(dev){
      igual ao app TAP Feed (descoberto no registro HCI do tablet). Manda logo ao conectar e a cada 3 s. */
   clearInterval(A.dsPoll);A.digiStar=false;
   const dsEsc=A.btEsc.find(c=>c.service&&/^f0165585-/i.test(c.service.uuid));
-  if(dsEsc){A.digiStar=true;A.dsEsc=dsEsc;A.dsSeq=0;const enq=new Uint8Array([5]);
+  if(dsEsc){A.digiStar=true;dev._ds=true;A.dsEsc=dsEsc;A.dsSeq=0;const enq=new Uint8Array([5]);
     /* v354: cada conexão tem a sua trava do pedido (antes era uma só: se um envio ficava pendurado, depois de reconectar o tablet
        nunca mais pedia o peso e ficava reconectando a cada 7 s). O envio tem tempo limite de 1,5 s e não disputa com o comando de HOLD. */
     A.dsMandando=false;let mand=0,travLog=false;
@@ -437,7 +442,7 @@ async function btAbrir(dev){
   clearInterval(A.btPoll);if(!A.digiStar&&(A.btLer.length||A.btEsc.length)){n+=A.btLer.length;A.btPoll=setInterval(async()=>{if(A.bt!==dev||A.btLendo)return;if(A.btNotif&&Date.now()-A.btNotif<1500)return;A.btLendo=true;
     try{const cmd=cmdBle();if(cmd&&A.btEsc.length){const ch=A.btEsc[0];if(ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse)await ch.writeValueWithoutResponse(cmd);else await ch.writeValue(cmd);bruto('enviado: '+hexDe(cmd));}
       for(const c of A.btLer){const v=await c.readValue();if(v&&v.byteLength){bruto('lido '+c.uuid.slice(0,8)+': '+JSON.stringify(txtDe(v))+'   ['+hexDe(v)+']');receber(v,'bt');}}}catch(e){bruto('erro: '+(e.message||e));}A.btLendo=false;},1000);}
-  if(!servs.length||!n){setStatus('Conectou, mas não achei o canal de peso desta balança. Descubra o UUID do serviço com o app nRF Connect e coloque em Gestão › Config. › Balança (UUID do Bluetooth). Ou tente o 🔵 Bluetooth.','err');return;}
+  if(!servs.length||!n){A.tCon=Date.now();A.ultDado=0;setStatus('Conectou, mas não achei o canal de peso desta balança. Descubra o UUID do serviço com o app nRF Connect e coloque em Gestão › Config. › Balança (UUID do Bluetooth). Ou tente o 🔵 Bluetooth.','err');return;}
   if(n)A.tCon=Date.now();setStatus(n?`Bluetooth conectado (${dev.name||'aparelho'}) · aguardando peso…`:'Conectou, mas nenhum canal envia dados. Veja "Dados recebidos".',n?'ok':'err');
   pedirTelaLigada();
 }
