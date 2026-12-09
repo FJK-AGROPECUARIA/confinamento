@@ -1999,6 +1999,8 @@ function textoRel(){const r=GT.relRes||[];return r.map(([a,b],i)=>i===0?`*${b}*`
 
 /* ---------- leitura de cocho ---------- */
 const idLeit=(dia,c)=>'lc-'+dia+'-'+chave(c);
+/* v551: fornecido antes da leitura de cocho do dia → registra sem previsto (prev 0); o previsto de ontem só serve de guia */
+window.prevRegistro=(c,pv,dia)=>{try{dia=dia||hojeKey();if(dia!==hojeKey()||!gOk())return pv;if(!cochoCurrais(dia).includes(c))return pv;const x=G.it[idLeit(dia,c)];return x&&!x.del?pv:0;}catch(e){return pv;}};
 function cochoCurrais(dia){const set=new Set();const A=gTodos('lote').filter(l=>cabPres(l,dia)>0);A.forEach(l=>set.add(curralEm(l,dia)));
   return [...set].filter(Boolean).sort(alfa);}
 const prevTotal=c=>Object.values(S.prev||{}).reduce((a,m)=>a+(typeof m[c]==='number'?m[c]:0),0);

@@ -1419,7 +1419,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='550';
+const APP_VERSAO='551';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -2082,7 +2082,7 @@ $('btnReg').onclick=async()=>{
   $('btnReg').disabled=true;
   const now=new Date();
   const r={ts:now.getTime(),dia:diaAtivo(),trato:S.tratoSel,hora:now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
-    curral:c.nome,prev:c.prev,ini,fim,forn:ini-fim,uid:`${S.aparelho}-${now.getTime()}`,enviado:false,origem:'manual'};
+    curral:c.nome,prev:(window.prevRegistro?prevRegistro(c.nome,c.prev):c.prev),ini,fim,forn:ini-fim,uid:`${S.aparelho}-${now.getTime()}`,enviado:false,origem:'manual'};
   try{r.id=await dbAdd(r);}catch(e){toast('Erro ao salvar no banco. Tente de novo.');calc();return;}
   HIST.push(r);
   toast(`${c.nome}: ${fmt(r.forn)} kg salvo`);

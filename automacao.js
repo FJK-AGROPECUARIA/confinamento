@@ -765,7 +765,7 @@ window.aPausadoKg=()=>{const P=A.pausa,cur=curralAtual();return P&&!P.trava&&P.e
 window.aRegistrarPausado=async()=>{const x=window.aPausadoKg(),P=A.pausa,cur=curralAtual();if(!x||!cur)return false;
   const now=new Date(),ini=+P.base,fim=ini-x.kg;
   const r={ts:now.getTime(),dia:diaAtivo(),trato:S.tratoSel,hora:now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
-    curral:cur.nome,prev:cur.prev,ini,fim,forn:x.kg,uid:`${S.aparelho}-${now.getTime()}`,enviado:false,origem:'balanca'};
+    curral:cur.nome,prev:(window.prevRegistro?prevRegistro(cur.nome,cur.prev):cur.prev),ini,fim,forn:x.kg,uid:`${S.aparelho}-${now.getTime()}`,enviado:false,origem:'balanca'};
   try{r.id=await dbAdd(r);}catch(e){toast('Erro ao salvar no banco.');return false;}
   HIST.push(r);A.pausa=null;diagLog('trato_pausado_finalizado',{curral:cur.nome,forn:x.kg});novoCurral(false,true);
   try{if(window.compensarCurral)compensarCurral(cur.nome);}catch(e){}save();sincronizar();toast(`${cur.nome}: ${fmt(x.kg)} kg salvo (estava pausado)`);return true;};
@@ -788,7 +788,7 @@ async function registrarAuto(){
   registrando=true;
   const now=new Date();
   const r={ts:now.getTime(),dia:diaAtivo(),trato:S.tratoSel,hora:now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
-    curral:cur.nome,prev:cur.prev,ini,fim,forn:ini-fim,uid:`${S.aparelho}-${now.getTime()}`,enviado:false,origem:'balanca'};
+    curral:cur.nome,prev:(window.prevRegistro?prevRegistro(cur.nome,cur.prev):cur.prev),ini,fim,forn:ini-fim,uid:`${S.aparelho}-${now.getTime()}`,enviado:false,origem:'balanca'};
   try{r.id=await dbAdd(r);}catch(e){registrando=false;toast('Erro ao salvar no banco. Tente de novo.');return;}
   HIST.push(r);
   pararSom();
