@@ -2000,8 +2000,8 @@ function textoRel(){const r=GT.relRes||[];return r.map(([a,b],i)=>i===0?`*${b}*`
 /* ---------- leitura de cocho ---------- */
 const idLeit=(dia,c)=>'lc-'+dia+'-'+chave(c);
 /* v551: fornecido antes da leitura de cocho do dia → registra sem previsto (prev 0); o previsto de ontem só serve de guia */
-let prevRegCache={dia:'',t:0,set:null};   /* v554: cochoCurrais é pesado e a automação chama lista() várias vezes por segundo: guarda por 10 s */
-window.prevRegistro=(c,pv,dia)=>{try{dia=dia||hojeKey();if(dia!==hojeKey()||!gOk())return pv;const ag=Date.now();if(prevRegCache.dia!==dia||ag-prevRegCache.t>10000||!prevRegCache.set){prevRegCache={dia,t:ag,set:new Set(cochoCurrais(dia))};}if(!prevRegCache.set.has(c))return pv;const x=G.it[idLeit(dia,c)];return x&&!x.del?pv:0;}catch(e){return pv;}};
+let prevRegCache={dia:'',t:0,set:null};   /* v554: cochoCurrais é pesado e a automação chama lista() várias vezes por segundo: guarda por 5 min (só muda quando o gado muda de curral) */
+window.prevRegistro=(c,pv,dia)=>{try{dia=dia||hojeKey();if(dia!==hojeKey()||!gOk())return pv;const ag=Date.now();if(prevRegCache.dia!==dia||ag-prevRegCache.t>300000||!prevRegCache.set){prevRegCache={dia,t:ag,set:new Set(cochoCurrais(dia))};}if(!prevRegCache.set.has(c))return pv;const x=G.it[idLeit(dia,c)];return x&&!x.del?pv:0;}catch(e){return pv;}};
 function cochoCurrais(dia){const set=new Set();const A=gTodos('lote').filter(l=>cabPres(l,dia)>0);A.forEach(l=>set.add(curralEm(l,dia)));
   return [...set].filter(Boolean).sort(alfa);}
 const prevTotal=c=>Object.values(S.prev||{}).reduce((a,m)=>a+(typeof m[c]==='number'?m[c]:0),0);
