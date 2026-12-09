@@ -2000,8 +2000,10 @@ function textoRel(){const r=GT.relRes||[];return r.map(([a,b],i)=>i===0?`*${b}*`
 /* ---------- leitura de cocho ---------- */
 const idLeit=(dia,c)=>'lc-'+dia+'-'+chave(c);
 /* v551: fornecido antes da leitura de cocho do dia → registra sem previsto (prev 0); o previsto de ontem só serve de guia */
-let prevRegCache={dia:'',t:0,set:null};   /* v554: cochoCurrais é pesado e a automação chama lista() várias vezes por segundo: guarda por 5 min (só muda quando o gado muda de curral) */
-window.prevRegistro=(c,pv,dia)=>{try{dia=dia||hojeKey();if(dia!==hojeKey()||!gOk())return pv;const ag=Date.now();if(prevRegCache.dia!==dia||ag-prevRegCache.t>300000||!prevRegCache.set){prevRegCache={dia,t:ag,set:new Set(cochoCurrais(dia))};}if(!prevRegCache.set.has(c))return pv;const x=G.it[idLeit(dia,c)];return x&&!x.del?pv:0;}catch(e){return pv;}};
+let prevRegCache={k:'',set:null,res:null};   /* v556: decide uma vez na abertura do fornecimento (quem está sem leitura fica sem previsto até fechar esse fornecimento); fora do fornecimento, refaz a cada 5 min */
+window.prevRegistro=(c,pv,dia)=>{try{dia=dia||hojeKey();if(dia!==hojeKey()||!gOk())return pv;const f=typeof S!=='undefined'&&S&&S.forn,k=f&&f.ativo&&f.dia===dia?'F'+f.ts0:dia+'|'+Math.floor(Date.now()/300000);
+  if(prevRegCache.k!==k||!prevRegCache.set)prevRegCache={k,set:new Set(cochoCurrais(dia)),res:new Map()};if(!prevRegCache.set.has(c))return pv;
+  if(!prevRegCache.res.has(c)){const x=G.it[idLeit(dia,c)];prevRegCache.res.set(c,!(x&&!x.del));}return prevRegCache.res.get(c)?0:pv;}catch(e){return pv;}};
 function cochoCurrais(dia){const set=new Set();const A=gTodos('lote').filter(l=>cabPres(l,dia)>0);A.forEach(l=>set.add(curralEm(l,dia)));
   return [...set].filter(Boolean).sort(alfa);}
 const prevTotal=c=>Object.values(S.prev||{}).reduce((a,m)=>a+(typeof m[c]==='number'?m[c]:0),0);
