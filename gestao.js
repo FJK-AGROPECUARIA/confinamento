@@ -3960,6 +3960,14 @@ $('gBox').addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matche
   if(v==null){GT.sel[c]={n:null};return;}const p=sg*v;GT.sel[c]={n:null,pp:p};
   const base=card?+card.dataset.base:0,kgI=card&&card.querySelector('input[data-kg]');if(base>0&&kgI){const kg=arred(base*(1+p/100),gCfg().arred,p<0?-1:1);kgI.value=kg;const pi=card.querySelector('input[data-ims]');if(pi){pi.value='';const q=window.gImsDe?gImsDe(c,dia,kg):null;pi.placeholder=q?nf(q,2):'%';}}});
 $('gBox').addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('input[data-tecg="pmais"],input[data-tecg="pmenos"]'))return;const y=window.scrollY;gRender();window.scrollTo({top:y});});
+/* v553: digitando o kg/dia ou o % IMS, o gráfico dos 7 dias já mostra o previsto do dia (sem esperar o OK) */
+let coGrafTm=null;
+$('gBox').addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('.gCoNovo input[data-kg],.gCoNovo input[data-ims],input[data-tecg="pmais"],input[data-tecg="pmenos"]'))return;const card=t.closest('.gCocho');if(!card)return;const c=card.dataset.c;
+  clearTimeout(coGrafTm);coGrafTm=setTimeout(()=>{try{const k0=card.querySelector('input[data-kg]'),i0=card.querySelector('input[data-ims]'),vk=k0?k0.value:'',vi=i0?i0.value:'',pi=i0?i0.placeholder:'';
+    const novo=document.querySelector(`#gBox .gCocho[data-c="${CSS.escape(c)}"]`);if(!novo)return;const y=window.scrollY;gRender();window.scrollTo({top:y});
+    const cd=document.querySelector(`#gBox .gCocho[data-c="${CSS.escape(c)}"]`);if(!cd)return;const k1=cd.querySelector('input[data-kg]'),i1=cd.querySelector('input[data-ims]');
+    if(k1)k1.value=vk;if(i1){i1.value=vi;if(!vi&&pi)i1.placeholder=pi;}
+    if(typeof tecGen!=='undefined'&&tecGen&&typeof tgCampo==='function'){const el=tgCampo();if(el)el.classList.add('sel');}}catch(x){}},150);});
 /* digitou o kg/dia ou o % IMS: marca sozinha a nota que dá o valor mais próximo (a partir da base do curral) */
 function notaPerto(card,kg){if(!card||!(kg>0))return null;const base=+card.dataset.base;if(!(base>0))return null;let best=null;
   gCfg().notas.forEach(o=>{const v=base*(1+o.p/100);if(!best||Math.abs(v-kg)<Math.abs(best.v-kg))best={n:o.n,v};});
