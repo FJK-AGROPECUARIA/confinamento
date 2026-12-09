@@ -347,7 +347,8 @@ async function conectarBt(soBalanca){
   desconectar(false);A.btGen=(A.btGen||0)+1;A.btReconectando=false;   // conexão nova: tentativa antiga que ficou pendurada não mexe mais
   try{
     setStatus('Escolha a balança na lista…','wait');
-    let dev;if(soBalanca){try{dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'NEW EZ'},{namePrefix:'NEW'},{namePrefix:'EZ'},{namePrefix:'DIGI'}],optionalServices:servicosBle()});}catch(x){if(x&&x.name==='NotFoundError')throw x;dev=null;}}
+    let dev;if(soBalanca){try{dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'NEW EZ'},{namePrefix:'NEW'},{namePrefix:'EZ'},{namePrefix:'DIGI'}],optionalServices:servicosBle()});}catch(x){if(x&&x.name==='NotFoundError'){   /* v560: não achou na lista da balança: oferece procurar entre todos os aparelhos Bluetooth */
+      if(!(window.perg&&await perg('Não achou a balança?','Procurar entre todos os aparelhos Bluetooth por perto (o nome da balança pode estar diferente).','Mostrar todos','Cancelar',true)))throw x;}dev=null;}}
     if(!dev)dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:servicosBle()});
     A.bt=dev;A.fonte='bt';marcarFonte();
     try{localStorage.setItem('btUltimo',dev.id||'');}catch(e){}
