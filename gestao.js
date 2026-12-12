@@ -2380,7 +2380,11 @@ function fatorMS(c,dBase,dia){const a=histCur(c,dBase,dia).ms,b=msRacCurral(c,di
 /* mudou a MS de um insumo: as leituras de hoje (se o curral ainda não foi tratado) e de amanhã são refeitas com a MS nova,
    e o previsto desses dias acompanha. Para trás não muda nada. */
 /* v564: divisão da leitura por trato (ex.: T1 = 0) acompanha o total quando o kg muda (ajuste de MS etc.): reparte a diferença na proporção, zero continua zero */
-function splitEscala(sp,novo){try{if(!Array.isArray(sp)||!sp.length||!ok(+novo))return null;const tot=sp.reduce((a,v)=>a+(+v||0),0);novo=Math.round(+novo);if(Math.round(tot)===novo)return sp.slice();if(!(tot>0))return null;
+function splitEscala(sp,novo,fix){try{if(!Array.isArray(sp)||!sp.length||!ok(+novo))return null;const tot=sp.reduce((a,v)=>a+(+v||0),0);novo=Math.round(+novo);if(Math.round(tot)===novo)return sp.slice();if(!(tot>0))return null;
+  /* v565: os tratos que a pessoa digitou (fix) ficam como ela colocou; só os que o sistema dividiu sozinho absorvem a diferença. Zero continua zero. */
+  const F=new Set((Array.isArray(fix)?fix:[]).map(Number)),livres=sp.map((v,i)=>i).filter(i=>!F.has(i)&&(+sp[i]||0)>0);
+  if(F.size&&livres.length){const fixo=sp.reduce((a,v,i)=>a+(F.has(i)||!((+v||0)>0)?(+v||0):0),0),sl=livres.reduce((a,i)=>a+(+sp[i]||0),0),alvo=novo-fixo;
+    if(alvo>=0&&sl>0){const r=sp.map(v=>Math.round(+v||0));let resto=alvo;livres.forEach((i,n)=>{const x=n===livres.length-1?resto:Math.round((+sp[i]||0)*alvo/sl);r[i]=Math.max(0,x);resto-=r[i];});return r;}}
   const r=sp.map(v=>Math.round((+v||0)*novo/tot));let d=novo-r.reduce((a,v)=>a+v,0);for(let i=r.length-1;i>=0&&d!==0;i--){if(r[i]>0||(+sp[i]||0)>0){r[i]+=d;d=0;}}return r;}catch(e){return null;}}
 window.splitEscala=splitEscala;
 function ajustarLeiturasMS(){try{if(typeof modoVer!=='undefined'&&modoVer)return 0;if(!window.prevApi)return 0;const hj=hojeKey(),am=somaDias(hj,1),cfg=gCfg();let n=0,mudHoje=false;const objs={};
@@ -2388,7 +2392,7 @@ function ajustarLeiturasMS(){try{if(typeof modoVer!=='undefined'&&modoVer)return
     const c=nAt(lt.curral),dBase=lt.baseM==='dia'&&lt.baseDia?lt.baseDia:somaDias(lt.dia,-1),fNow=fatorMS(c,dBase,lt.dia),fOld=ok(+lt.msF)&&+lt.msF>0?+lt.msF:1;
     if(!ok(fNow)||Math.abs(fNow/fOld-1)<0.0005)return;
     if(lt.dia===hj&&(typeof HIST!=='undefined'?HIST:[]).some(r=>r.dia===hj&&nAt(r.curral)===c))return;  // já começou a tratar o curral hoje: não mexe
-    const novo=arred(+lt.novo*fNow/fOld,cfg.arred),sp2=Array.isArray(lt.split)?splitEscala(lt.split,novo):lt.split,x=Object.assign({},lt,{novo,split:sp2,base:Math.round((+lt.base||0)*fNow/fOld),msF:fNow,msAjuste:Date.now()});gPut(x);n++;
+    const novo=arred(+lt.novo*fNow/fOld,cfg.arred),sp2=Array.isArray(lt.split)?splitEscala(lt.split,novo,lt.splitFix):lt.split,x=Object.assign({},lt,{novo,split:sp2,base:Math.round((+lt.base||0)*fNow/fOld),msF:fNow,msAjuste:Date.now()});gPut(x);n++;
     if(lt.dia===hj){aplicaPrev(c,novo,S.prev);if(Array.isArray(sp2))coTrAplica(c,S.prev,sp2,hj);mudHoje=true;}else{if(!objs[lt.dia])objs[lt.dia]=JSON.parse(JSON.stringify(prevApi.prevGuardado(lt.dia)||{}));aplicaPrev(c,novo,objs[lt.dia]);if(Array.isArray(sp2))coTrAplica(c,objs[lt.dia],sp2,lt.dia);}});
   Object.keys(objs).forEach(d=>prevApi.guardarPrevDia(d,objs[d]));if(mudHoje){if(typeof marcarPrev==='function')marcarPrev();if(typeof render==='function')render();}
   return n;}catch(e){console.error(e);return 0;}}
@@ -2452,7 +2456,7 @@ function coTrPadrao(c,alvo){const ks=coTrKs(c),pc=prevApi.divisao(ks.length);let
   return ks.map((k,i)=>{const v=i===ks.length-1?resto:Math.min(resto,Math.max(0,prevApi.arredPrev(alvo*pc[i]/100)));resto-=v;return v;});}
 const coTrAlvo=c=>{const i=document.querySelector(`#gBox input[data-kg="${CSS.escape(c)}"]`);const v=i?gNum(i.value):NaN;return ok(v)&&v>0?Math.round(v):0;};
 function coTrAjusta(c,alvo){const s=GT.coTr[c];if(!s)return null;if(!s.kg||s.alvo!==alvo){   /* total da leitura mudou: mantém a proporção de cada trato */
-    if(!s.kg||!(s.alvo>0))s.kg=coTrPadrao(c,alvo);else{const f=alvo/s.alvo;let resto=alvo;s.kg=s.kg.map((v,i,a)=>{const x=i===a.length-1?resto:Math.round(v*f);resto-=x;return Math.max(0,x);});}s.alvo=alvo;}return s;}
+    if(!s.kg||!(s.alvo>0))s.kg=coTrPadrao(c,alvo);else{const r=splitEscala(s.kg,alvo,s.fix);if(r)s.kg=r;else{const f=alvo/s.alvo;let resto=alvo;s.kg=s.kg.map((v,i,a)=>{const x=i===a.length-1?resto:Math.round(v*f);resto-=x;return Math.max(0,x);});}}s.alvo=alvo;}return s;}
 function coTrHTML(c,kg){const alvo=ok(kg)&&kg>0?Math.round(kg):coTrAlvo(c);if(!(alvo>0))return `<div class="gCoTr"><p class="note">Marque a nota ou digite o kg do dia para dividir entre os tratos.</p></div>`;
   const s=coTrAjusta(c,alvo),ks=coTrKs(c);
   return `<div class="gCoTr" data-cotr="${esc(c)}"><div class="gCoTrCab"><span>Trato</span><span>%</span><span>kg</span></div>
@@ -2465,7 +2469,7 @@ function coTrTotTxt(c){const s=GT.coTr&&GT.coTr[c];if(!s||!s.kg)return '';const 
 /* fecha a conta sozinho: a diferença do trato mudado vai para os próximos tratos (pelo % de cada um); no último, muda o total da leitura */
 document.addEventListener('focusin',e=>{const x=e.target;if(!x.matches||!x.matches('#gBox [data-trp],#gBox [data-trk]'))return;const c=(x.dataset.trp||x.dataset.trk).split('|')[0],s=GT.coTr&&GT.coTr[c];if(s&&s.kg)s.snap=s.kg.slice();});
 document.addEventListener('input',e=>{const x=e.target;if(!x.matches||!x.matches('#gBox [data-trp],#gBox [data-trk]'))return;const ehP=x.matches('[data-trp]'),[c,i0]=(ehP?x.dataset.trp:x.dataset.trk).split('|'),i=+i0,s=GT.coTr&&GT.coTr[c];if(!s)return;
-  const base=s.snap||s.kg.slice(),v=gNum(x.value);let nv=ehP?(ok(v)&&v>=0?Math.round(s.alvo*v/100):0):(ok(v)&&v>=0?Math.round(v):0);nv=Math.min(nv,s.alvo);
+  s.fix=Array.from(new Set((s.fix||[]).concat(i)));const base=s.snap||s.kg.slice(),v=gNum(x.value);let nv=ehP?(ok(v)&&v>=0?Math.round(s.alvo*v/100):0):(ok(v)&&v>=0?Math.round(v):0);nv=Math.min(nv,s.alvo);
   const kg=base.slice();kg[i]=nv;let dif=base[i]-nv;
   const alvos=kg.map((_,j)=>j).filter(j=>j>i);   // último trato: não repassa, muda o total da leitura
   const sb=alvos.reduce((a,j)=>a+base[j],0);let resto=dif;
@@ -2499,12 +2503,12 @@ function salvaCocho(so){
       for(let k=1;k<=(prevApi.MAXT||8);k++){if(feitos.has(k))continue;const m=obj[String(k)];if(m&&c in m){delete m[c];ap++;}}}return;}const nota=s?s.n:(lt&&!lt.del?lt.nota:null),ims=s?(s.ims>0?+s.ims:null):(lt&&!lt.del&&lt.ims>0?+lt.ims:null),pLiv=nota==null&&!ims?(s?(s.pp!=null&&ok(+s.pp)?+s.pp:null):(lt&&!lt.del&&lt.pctLiv?+lt.pct:null)):null;if(nota==null&&!ims&&pLiv==null)return;
     const cn=cfg.notas.find(x=>x.n===nota);
     const bs=(GT.base||{})[c]||(lt&&!lt.del&&lt.baseM?{m:lt.baseM,d:lt.baseDia}:null)||{m:'ontem'};
-    const sp=GT.coTr&&GT.coTr[c]&&GT.coTr[c].kg&&ok(kg)&&kg>0?GT.coTr[c].kg.slice():(lt&&!lt.del&&Array.isArray(lt.split)&&ok(kg)&&kg>0?splitEscala(lt.split,kg):null);
-    gPut({uid:idLeit(dia,c),tipo:'leitura',dia,curral:c,nota,ims,hora:new Date().toTimeString().slice(0,5),pct:cn?cn.p:pLiv!=null?pLiv:0,pctLiv:pLiv!=null?true:null,notaLiv:pLiv!=null?notaLivDe(pLiv):null,base:+el.dataset.base||0,baseM:bs.m,baseDia:bs.m==='dia'?bs.d:null,novo:ok(kg)?kg:null,msF:+el.dataset.msf||1,split:sp||null});n++;
+    const spFix=GT.coTr&&GT.coTr[c]&&GT.coTr[c].kg?(GT.coTr[c].fix||[]):(lt&&!lt.del&&Array.isArray(lt.splitFix)?lt.splitFix:[]);const sp=GT.coTr&&GT.coTr[c]&&GT.coTr[c].kg&&ok(kg)&&kg>0?GT.coTr[c].kg.slice():(lt&&!lt.del&&Array.isArray(lt.split)&&ok(kg)&&kg>0?splitEscala(lt.split,kg,spFix):null);
+    gPut({uid:idLeit(dia,c),tipo:'leitura',dia,curral:c,nota,ims,hora:new Date().toTimeString().slice(0,5),pct:cn?cn.p:pLiv!=null?pLiv:0,pctLiv:pLiv!=null?true:null,notaLiv:pLiv!=null?notaLivDe(pLiv):null,base:+el.dataset.base||0,baseM:bs.m,baseDia:bs.m==='dia'?bs.d:null,novo:ok(kg)?kg:null,msF:+el.dataset.msf||1,split:sp||null,splitFix:sp&&spFix.length?spFix:null});n++;
     if(ok(kg)&&kg>0){const antes=JSON.stringify(Object.keys(obj).map(k=>(obj[k]||{})[c]));aplicaPrev(c,kg,obj);if(sp)coTrAplica(c,obj,sp,dia);if(JSON.stringify(Object.keys(obj).map(k=>(obj[k]||{})[c]))!==antes)ap++;}});
   /* botão geral: salva tudo — também reaplica no previsto as leituras já salvas (currais recolhidos) */
   let nSalvas=0;if(!so){gTodos('leitura').forEach(lt=>{if(lt.dia!==dia||lt.del)return;const c=nAt(lt.curral);if(feitosC.has(c)||leitTravada(dia,c))return;if(typeof curralAtivo==='function'&&!curralAtivo(c,dia))return;
-    nSalvas++;if(ok(+lt.novo)&&+lt.novo>0){const antes=JSON.stringify(Object.keys(obj).map(k=>(obj[k]||{})[c]));aplicaPrev(c,+lt.novo,obj);{const spz=splitEscala(lt.split,+lt.novo);if(spz)coTrAplica(c,obj,spz,dia);}if(JSON.stringify(Object.keys(obj).map(k=>(obj[k]||{})[c]))!==antes)ap++;}});}
+    nSalvas++;if(ok(+lt.novo)&&+lt.novo>0){const antes=JSON.stringify(Object.keys(obj).map(k=>(obj[k]||{})[c]));aplicaPrev(c,+lt.novo,obj);{const spz=splitEscala(lt.split,+lt.novo,lt.splitFix);if(spz)coTrAplica(c,obj,spz,dia);}if(JSON.stringify(Object.keys(obj).map(k=>(obj[k]||{})[c]))!==antes)ap++;}});}
   if(!so&&(n||nSalvas)){if(ap){if(hoje){marcarPrev();if(typeof render==='function')render();}else prevApi.guardarPrevDia(dia,obj);}
     GT.sel={};GT.base={};GT.coAberto={};GT.coTr={};window.scrollTo({top:0,behavior:'smooth'});
     toast(`✓ Leitura salva · previsto ${hoje?'de hoje':'de amanhã'} ${ap?`atualizado em ${ap} curral(is)`:'já estava atualizado'}${rm?` · ${rm} apagada(s)`:''}`);return gRender();}
@@ -3794,7 +3798,7 @@ $('gBox').addEventListener('click',e=>{
     GT.sel=GT.sel||{};if(GT.sel[c]&&GT.sel[c].rep===d){delete GT.sel[c];}else GT.sel[c]={n:best?best.n:null,kg,ims:kgIms!=null&&kgIms>0?im:null,rep:d};
     const y=window.scrollY;gRender();window.scrollTo({top:y});return;}
   if(a==='nota'){const c=b.dataset.c,n=+b.dataset.n;if(leitTravada(GT.dia||hojeKey(),c))return;GT.sel=GT.sel||{};GT.sel[c]=b.classList.contains('sel')?{n:null}:{n};const y=window.scrollY;gRender();window.scrollTo({top:y});return;}  // tocou de novo na mesma nota: desmarca
-  if(a==='coTratos'){const c=b.dataset.c;GT.coTr=GT.coTr||{};if(GT.coTr[c])delete GT.coTr[c];else{const lt=G.it[idLeit(GT.dia,c)],al=coTrAlvo(c);{const spa=lt&&!lt.del&&Array.isArray(lt.split)&&al>0?splitEscala(lt.split,al):null;GT.coTr[c]=spa?{alvo:al,kg:spa}:{};}}const y=window.scrollY;gRender();window.scrollTo({top:y});return;}
+  if(a==='coTratos'){const c=b.dataset.c;GT.coTr=GT.coTr||{};if(GT.coTr[c])delete GT.coTr[c];else{const lt=G.it[idLeit(GT.dia,c)],al=coTrAlvo(c);{const spa=lt&&!lt.del&&Array.isArray(lt.split)&&al>0?splitEscala(lt.split,al,lt.splitFix):null;GT.coTr[c]=spa?{alvo:al,kg:spa,fix:Array.isArray(lt.splitFix)?lt.splitFix.slice():[]}:{};}}const y=window.scrollY;gRender();window.scrollTo({top:y});return;}
   if(a==='coTrPad'){const c=b.dataset.c;if(GT.coTr&&GT.coTr[c]){GT.coTr[c]={};const y=window.scrollY;gRender();window.scrollTo({top:y});}return;}
   if(a==='salvaCocho')return salvaCocho();
   if(a==='salvaCocho1')return salvaCocho(b.dataset.c);
@@ -5018,7 +5022,7 @@ function garantirPrevLeituras(){try{if(typeof modoVer!=='undefined'&&modoVer)ret
     if(!tem&&+x.ts>0&&+S.prevPuxadoTs>+x.ts)return;
     if(!tem&&(typeof curralAtivo!=='function'||curralAtivo(c))){aplicaPrev(c,+x.novo,S.prev);n++;
       /* mantém a divisão da leitura por trato (ex.: T1 zerado), em vez da divisão padrão */
-      const spx=splitEscala(x.split,+x.novo);if(!feito&&spx&&spx.length>1){const ks=tratosAtivos().map(Number).slice(0,spx.length);
+      const spx=splitEscala(x.split,+x.novo,x.splitFix);if(!feito&&spx&&spx.length>1){const ks=tratosAtivos().map(Number).slice(0,spx.length);
         if(ks.length===spx.length){Object.keys(S.prev).forEach(k=>{if(S.prev[k])delete S.prev[k][c];});ks.forEach((k,i)=>{const v=Math.round(+spx[i]||0);if(v>0){S.prev[k]=S.prev[k]||{};S.prev[k][c]=v;}});}}
       /* já tratado hoje (o previsto tinha sumido): o trato feito volta com o previsto que foi usado; o último trato acerta a diferença */
       if(feito){const rs=HIST.filter(r=>r.dia===hj&&r.curral===c),por={};rs.forEach(r=>{por[r.trato]=(por[r.trato]||0)+(+r.prev||0);});
