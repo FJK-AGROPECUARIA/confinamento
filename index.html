@@ -1419,7 +1419,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='563';
+const APP_VERSAO='564';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -2319,7 +2319,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pvle
   if(!await perg('Restaurar pela leitura de cocho?',`Os ${L.length} curral(is) com leitura de ${PV.dia.split('-').reverse().join('/')} voltam para o kg da leitura (tratos já feitos não mudam). O que você alterou neles depois da leitura é desfeito.`,'Sim, voltar','Não'))return;
   if(tecIdx!=null)fecharTeclado();PV.ed=PV.ed||{};PV.split=PV.split||{};const so=new Set();
   L.forEach(x=>{const c=x.curral,v=Math.round(+x.novo);PV.ed[c]={tipo:'kg',val:v};delete PV.split[c];so.add(c);
-    const I=pvSplInfo(c,o);if(Array.isArray(x.split)&&x.split.length===I.ks.length&&!I.feito.some(Boolean)&&Math.round(x.split.reduce((a,q)=>a+(+q||0),0))===v)PV.split[c]={alvo:v,kg:x.split.map(q=>Math.round(+q||0)),fechado:true};});
+    const I=pvSplInfo(c,o);const spv=window.splitEscala?splitEscala(x.split,v):x.split;if(Array.isArray(spv)&&spv.length===I.ks.length&&!I.feito.some(Boolean)&&Math.round(spv.reduce((a,q)=>a+(+q||0),0))===v)PV.split[c]={alvo:v,kg:spv.map(q=>Math.round(+q||0)),fechado:true};});
   pvGravar(so);toast(`↺ ${so.size} curral(is) restaurados pela leitura de cocho`);},true);
 /* salva já o curral do teclado (Editar previsto): cada 💾 / Próximo / Anterior grava na hora */
 function pvSalvaJa(c){if(PV.ims&&c!=null&&PV.ed&&PV.ed[c])pvGravar(new Set([c]));}
