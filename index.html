@@ -1419,7 +1419,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='566';
+const APP_VERSAO='567';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -1658,7 +1658,10 @@ function totalDia(c,obj,dia){obj=obj||S.prev||{};dia=dia||hojeKey();const ks=[];
    que fez esse registro compensa (assim dois aparelhos não somam duas vezes). */
 function tratosPulados(c,dia,ks){const P=[];try{if(!ks||ks.length<2)return P;const regs=HIST.filter(r=>r.dia===dia),loc=linhaDe(c),ult=ks[ks.length-1];
   ks.forEach(k=>{if(k===ult||regs.some(r=>+r.trato===k&&r.curral===c))return;const dep=regs.filter(r=>+r.trato>k&&linhaDe(r.curral)===loc);
-    if(dep.length)P.push({k,dono:dep.reduce((a,r)=>(+r.ts||0)<(+a.ts||0)?r:a)});});}catch(e){}return P;}
+    if(dep.length){P.push({k,dono:dep.reduce((a,r)=>(+r.ts||0)<(+a.ts||0)?r:a)});return;}
+    /* v567: abriu o fornecimento de um trato DEPOIS deste (ex.: fez T1 e T2 e foi direto para o T4) na mesma linha: o trato que ficou para trás
+       já conta como pulado e o previsto dele entra no trato que está sendo fornecido — já para o primeiro curral, sem esperar o primeiro registro */
+    const f=S&&S.forn;if(f&&f.ativo&&f.dia===dia&&+f.trato>k&&f.local===loc)P.push({k,dono:{uid:S.aparelho+'-forn',ts:+f.ts0||0}});});}catch(e){}return P;}
 const regDesteAparelho=r=>!!(r&&S&&S.aparelho&&String(r.uid||'').startsWith(S.aparelho+'-'));
 function arredPrev(v){let a=gOk()&&typeof gCfg==='function'?+gCfg().arred:10;if(!(a>0))a=10;return Math.ceil(Math.round(v)/a)*a;}
 /* divide o total do curral nos tratos pela % configurada; o último trato fica com a sobra do arredondamento */
@@ -1878,7 +1881,7 @@ async function iniciarFornecimentoChecado(){
   if(peso!=null&&prec>0&&peso<prec){const ok=window.confirmaVermelho?await confirmaVermelho('Pouca ração no vagão',`A balança mostra ${fmt(peso)} kg e o fornecimento precisa de ${fmt(prec)} kg (${pend.length} curral(is)). Faltam ${fmt(prec-peso)} kg.`,'Iniciar mesmo assim','Voltar para carregar mais'):confirm('Pouca ração no vagão. Iniciar mesmo assim?');if(!ok)return;}
   iniciarFornecimento();}
 function iniciarFornecimento(){FS.fim='';let junto=null;if(FS.juntoPlano){const pl=FS.juntoPlano;aplicarJunto(pl);FS.trato=pl.alvo;junto={alvo:pl.alvo,mov:pl.mov};FS.juntoPlano=null;FS.juntos=[];FS.juntoAb=false;toast(`Tratos juntos no Trato ${pl.alvo}`);}
-  S.forn={ativo:true,ts0:Date.now(),dia:hojeKey(),local:FS.local,rac:FS.rac||'',trato:+FS.trato,junto};S.ini='';S.fim='';
+  S.forn={ativo:true,ts0:Date.now(),dia:hojeKey(),local:FS.local,rac:FS.rac||'',trato:+FS.trato,junto};S.ini='';S.fim='';try{compensarPulados();}catch(e){}
   if(+S.tratoSel!==+FS.trato){S.tratoSel=+FS.trato;$('tratoSel').value=String(S.tratoSel);if($('aTrato'))$('aTrato').value=String(S.tratoSel);}
   const L=lista(),regs=regsAtuais();setAtual(Math.max(0,L.findIndex(x=>!feito(x.nome,regs))));save();
   if(window.aRenderFora)aRenderFora();render();mostrarFornecimento();window.scrollTo({top:0});}
