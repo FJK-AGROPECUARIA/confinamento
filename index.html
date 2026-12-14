@@ -1419,7 +1419,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='571';
+const APP_VERSAO='572';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -4797,6 +4797,10 @@ button.xlsAz{background:#1565c0!important;border-color:#1565c0!important;color:#
   document.addEventListener('keydown', e => { if (ov && e.key === 'Escape') fecha(); });
   window.calFJK = abre;
 })();
+/* v572: no computador o Chrome abria o calendário pequeno dele junto com o do sistema (showPicker): campo de data nunca abre o do navegador;
+   quem chamava showPicker (ex.: já abrir a data final do período) abre o calendário do sistema */
+(function(){try{const P=HTMLInputElement.prototype,orig=P.showPicker;if(!orig)return;
+  P.showPicker=function(){if(this.type==='date'){if(!document.getElementById('calFJK')&&window.calFJK&&!this.disabled&&!this.readOnly){try{window.calFJK(this);}catch(_){}}return;}return orig.apply(this,arguments);};}catch(_){}})();
 /* Tratos: todo campo de data (com ou sem caixinha) abre o calendário próprio, nunca o do aparelho */
 (function(){const acha=t=>{if(!t||!t.closest)return null;if(t.matches('input[type=date]'))return t;const l=t.closest('label,.gDataBox,.dataBR');return l?l.querySelector('input[type=date]'):null};
   const pode=i=>i&&!i.disabled&&!i.readOnly&&!i.closest('#cal');
