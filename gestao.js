@@ -3104,7 +3104,7 @@ function tRelTela(t){{const k0=t.relAb||'';if(REL_SO_PER.has(k0))t.relModo='per'
   const modo=doisModos?`<div class="gRelModo"><button type="button" class="${per?'':'on'}" data-g="relModoT" data-m="dia">📅 Por dia</button><button type="button" class="${per?'on':''}" data-g="relModoT" data-m="per">📆 Por período</button></div>`:'';
   const hojeAt=atalho(1,'Hoje');   /* atalhos em sequência: Hoje · 7 · 15 · 30 dias · Este mês */
   const datas=REL_SEM_DATA.has(k)?'':per?`<div class="row gRelAtalhos">${hojeAt}${atalho(7,'7 dias')}${atalho(15,'15 dias')}${atalho(30,'30 dias')}${atalho('mes','Este mês')}${k==='faltRel'?`<button type="button" class="mini${tds?' sel':''}" data-g="relAtalho" data-n="todos">Todos</button>`:''}</div>
-    <div class="gPerDatas gRelDatas"><label>De<input type="date" id="gRelIni" value="${ini}"></label><label>Até<input type="date" id="gRelFim" value="${fim}"></label></div>`:navData('gRelDia',dia,'Data');
+    ${GT.rUm&&ini===fim?navData('gRelUm',ini,'Data'):`<div class="gPerDatas gRelDatas"><label>De<input type="date" id="gRelIni" value="${ini}"></label><label>Até<input type="date" id="gRelFim" value="${fim}"></label></div>`}`:navData('gRelDia',dia,'Data');   /* v569: "Hoje" abre uma data só, com as setinhas para voltar e passar os dias */
   const semXls=k==='estoque';
   const abre=REL_ABRE[k]?`<button type="button" class="mini gRelAbre" data-g="ir" data-t="${REL_ABRE[k]}"${per?` data-ini="${ini}" data-fim="${fim}"`:` data-dia="${dia}"`}>abrir a tela completa ›</button>`:'';
   return `<section class="panel"><h2>${esc(it[1])}</h2>
@@ -3829,7 +3829,7 @@ $('gBox').addEventListener('click',e=>{
   if(a==='relSel'){GT.relSel=!GT.relSel;GT.relAb=null;return gRender();}
   if(a==='relModo'){GT.relModo=b.dataset.m==='per'?'per':'dia';GT.relAb=null;relVerCache={k:'',h:''};return gRender();}
   if(a==='relAtalho'&&b.dataset.n==='todos'){GT.faltTodos=true;relVerCache={k:'',h:''};return gRender();}   /* animais faltantes: todos, sem período */
-  if(a==='relAtalho'){GT.faltTodos=false;const hj=hojeKey(),n=b.dataset.n;GT.rFim=hj;GT.rIni=n==='mes'?hj.slice(0,8)+'01':somaDias(hj,-(+n-1));relVerCache={k:'',h:''};return gRender();}
+  if(a==='relAtalho'){GT.faltTodos=false;const hj=hojeKey(),n=b.dataset.n;GT.rUm=n==='1';GT.rFim=hj;GT.rIni=n==='mes'?hj.slice(0,8)+'01':somaDias(hj,-(+n-1));relVerCache={k:'',h:''};return gRender();}
   if(a==='relVer'){GT.relAb=GT.relAb===b.dataset.k?null:b.dataset.k;relVerCache={k:'',h:''};const k=GT.relAb;gRender();
     if(k){const el=document.querySelector(`.gRelVerBt[data-k="${k}"]`);if(el)window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-90),behavior:'smooth'});}return;}
   if(a==='resPdf')return resPdf();
@@ -4015,7 +4015,8 @@ $('gBox').addEventListener('change',e=>{
   if(t.id==='gCoDia'){GT.sel={};GT.base={};GT.dia=t.value||hojeKey();gRenderCom({dia:GT.dia});}
   if(t.id==='gDiaDia'){gRenderCom({dia:t.value||hojeKey()});}
   if(t.id==='gRelDia'){gRenderCom({dia:t.value||hojeKey()});}
-  if(t.id==='gRelIni'||t.id==='gRelFim'){if(!t.value)return;GT.faltTodos=false;GT[t.id==='gRelIni'?'rIni':'rFim']=t.value;relVerCache={k:'',h:''};return gRender();}
+  if(t.id==='gRelUm'){if(!t.value)return;GT.faltTodos=false;GT.rUm=true;GT.rIni=GT.rFim=t.value;relVerCache={k:'',h:''};return gRender();}
+  if(t.id==='gRelIni'||t.id==='gRelFim'){if(!t.value)return;GT.faltTodos=false;GT.rUm=false;GT[t.id==='gRelIni'?'rIni':'rFim']=t.value;relVerCache={k:'',h:''};return gRender();}
   if(t.id==='gResDia'){gRenderCom({dia:t.value||hojeKey()});}
   if(t.id==='gRefDia'||t.id==='gGrafDia'){gRenderCom({dia:t.value||hojeKey()});}
   if(GT.t==='apartForm'&&(t.matches('[data-ap]')||/^gAp/.test(t.id))){apLer();apPrevia();}
