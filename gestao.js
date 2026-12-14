@@ -4074,10 +4074,23 @@ window.cEstadoAoVivo=auto=>{const B=CG.ativa,base={modo:'carga',origem:auto?'aut
 let cTec=null,cBuf='';
 /* currais do trato que usam a ração (pelo lote) e o total previsto deles */
 /* previsto de cada trato da batida (o que ela vai levar), sem os currais desmarcados */
-function cPrevTr(){const out={};if(CG.avulso||!CG.trato)return out;const ds=CG.desm||[];[+CG.trato].concat(CG.juntos||[]).forEach(k=>{const m=(S.prev||{})[String(k)]||{};out[k]=sugestaoCarga(k,CG.rac,CG.local).cs.filter(c=>!ds.includes(c)).reduce((a,c)=>a+(+m[c]||0),0);});return out;}
+function cPrevTr(){const out={};if(CG.avulso||!CG.trato)return out;const ds=CG.desm||[],trs=[+CG.trato].concat(CG.juntos||[]).map(Number);trs.forEach(k=>{out[k]=sugestaoCarga(k,CG.rac,CG.local,trs).cs.filter(c=>!ds.includes(c)).reduce((a,c)=>a+prevCargaC(c,k,trs),0);});return out;}
 function hhmm(ts){return ts?new Date(+ts).toTimeString().slice(0,5):'';}
-function sugestaoCarga(trato,racId,loc){const hj=hojeKey(),m=(S.prev||{})[String(trato)]||{},cs=[];let tot=0;
-  gTodos('lote').filter(l=>cabPres(l,hj)>0).forEach(l=>{const r=racaoEm(l,hj),c=curralEm(l,hj);if(r&&r.uid===racId&&(!loc||linhaDe(c)===loc)&&(typeof curralAtivo!=='function'||curralAtivo(c))&&typeof m[c]==='number'&&m[c]>0&&!(window.prevRegistro&&prevRegistro(c,m[c])===0)&&!cs.includes(c)){cs.push(c);tot+=m[c];}   /* v558: curral sem leitura de cocho hoje não entra na carga */});
+/* v568: carregamento do ÚLTIMO trato do curral soma tudo o que ainda falta fornecer no dia (ex.: fez T1 e T2 e foi direto para o T4:
+   o T4 carrega o T3 que ficou para trás). Se o último vai junto com um trato de antes (Juntos), o de antes não conta de novo. */
+let _pcRegs={k:'',m:null};
+function regsHojeCurral(c){const hj=hojeKey(),H=typeof HIST!=='undefined'?HIST:[],k=hj+'|'+H.length+'|'+(H.length?(H[H.length-1].uid||''):'');
+  if(_pcRegs.k!==k){const m=new Map();H.forEach(r=>{if(r.dia!==hj)return;if(!m.has(r.curral))m.set(r.curral,[]);m.get(r.curral).push(r);});_pcRegs={k,m};}
+  return _pcRegs.m.get(c)||[];}
+function prevCargaC(c,k,trs){const m=(S.prev||{})[String(k)]||{},base=typeof m[c]==='number'?m[c]:0;
+  try{if(typeof ksDoDia!=='function'||typeof prevDiaCurral!=='function')return base;const ks=ksDoDia(c,S.prev);if(ks.length<2)return base;const ult=ks[ks.length-1];
+    if(+k!==ult)return Array.isArray(trs)&&trs.map(Number).includes(ult)?0:base;
+    const R=regsHojeCurral(c),pend=ks.filter(j=>j!==ult&&!R.some(r=>+r.trato===j));if(!pend.length)return base;
+    const tot=prevDiaCurral(c,S.prev,hojeKey(),R),fo=R.filter(r=>+r.trato!==ult).reduce((a,r)=>a+(+r.forn||0),0);
+    return ok(tot)?Math.max(base,Math.round(tot-fo)):base;}catch(e){return base;}}
+window.prevCargaC=prevCargaC;
+function sugestaoCarga(trato,racId,loc,trs){const hj=hojeKey(),m0=(S.prev||{})[String(trato)]||{},cs=[];let tot=0;const m={};
+  gTodos('lote').filter(l=>cabPres(l,hj)>0).forEach(l=>{const r=racaoEm(l,hj),c=curralEm(l,hj);if(r&&r.uid===racId&&(!loc||linhaDe(c)===loc)&&(typeof curralAtivo!=='function'||curralAtivo(c))&&(m[c]=prevCargaC(c,trato,trs))>0&&!(window.prevRegistro&&prevRegistro(c,m[c])===0)&&!cs.includes(c)){cs.push(c);tot+=m[c];}   /* v558: curral sem leitura de cocho hoje não entra na carga */});
   return {cs:cs.sort(alfa),tot};}
 function itensCarga(racId,total){const r=G.it[racId];const cp=r&&!r.del?compRacao(r,hojeKey()):null;if(!cp)return [];
   let resto=Math.round(total);return ordenarRac(r,cp.itens,i=>i.ins?i.ins.uid:'').map((i,k,a)=>{const kg=k===a.length-1?resto:Math.round(total*i.pMN/100);resto-=kg;return {ins:i.ins?i.ins.uid:'',nome:i.nome,pMN:i.pMN,prev:kg,ini:null,fim:null,real:null};});}
@@ -4174,7 +4187,7 @@ function cTelaNova0(){if(!CG.passo){CG.passo=1;CG.local=null;}if(!CG.local)CG.pa
     if(!CG.trato||(CG.tAuto&&prox&&+CG.trato!==prox&&!pend(+CG.trato))){CG.trato=prox||trC[trC.length-1]||null;CG.tAuto=true;}}
   else if(!CG.trato&&!CG.avulso&&trC.length===1)CG.trato=trC[0];  // só os tratos com previsto; se for um só, já vem escolhido
   CG.juntos=CG.avulso?[]:(CG.juntos||[]).filter(k=>k!==+CG.trato);const trs=[+CG.trato].concat(CG.juntos).sort((a,b)=>a-b);
-  const partes=trs.map(k=>({k,sg:sugestaoCarga(k,CG.rac,CG.local)})),sg={tot:partes.reduce((a,p)=>a+p.sg.tot,0),cs:[...new Set(partes.flatMap(p=>p.sg.cs))]};
+  const partes=trs.map(k=>({k,sg:sugestaoCarga(k,CG.rac,CG.local,trs)})),sg={tot:partes.reduce((a,p)=>a+p.sg.tot,0),cs:[...new Set(partes.flatMap(p=>p.sg.cs))]};
   const chave=CG.avulso?'avulso|'+CG.rac:CG.local+'|'+trs.join('+')+'|'+CG.rac;if(CG.totalDe!==chave){const mesmaRac=CG.totalDe!=null&&String(CG.totalDe).split('|').pop()===String(CG.rac);CG.total=CG.avulso?0:(sg.tot||0);CG.totalAuto=CG.total;CG.totalDe=chave;if(!mesmaRac)CG.ordem=null;  /* a Ordem é independente: continua valendo se a ração é a mesma */
     CG.ja={};CG.sobModo='rac';CG.sobRac=null;CG.sobKg=0;CG.vgBaixa=false;CG.mrAberto=false;CG.mrBaixa=false;CG.ordAberto=false;CG.jaAberto=false;CG.man={};CG.manAberto=false;CG.desm=[];
     /* currais deste trato já fornecidos hoje: já vêm desmarcados (fica só o que falta fornecer) */
@@ -5563,7 +5576,7 @@ function cTratoPendente(k){const hj=hojeKey();if(typeof fornPendentes==='functio
 /* v547: o carregamento é pelo que FALTA FORNECER: kg de cada curral = previsto − já fornecido hoje no trato */
 const cTol=pv=>Math.max(20,(+pv||0)*0.03);   // diferença pequena = curral já fornecido
 function cFornHoje(c,k){const hj=hojeKey();let f=0,h='';try{(typeof HIST!=='undefined'?HIST:[]).forEach(r=>{if(r.dia===hj&&+r.trato===+k&&r.curral===c&&+r.forn>0){f+=+r.forn;if(r.hora)h=r.hora;}});}catch(e){}return {f,h};}
-function cCurrCarga(trs){const mp=new Map();trs.forEach(k=>{const m=(S.prev||{})[String(k)]||{};sugestaoCarga(k,CG.rac,CG.local).cs.forEach(c=>{const pv=+m[c]||0,F=cFornHoje(c,k),o=mp.get(c)||{c,prev:0,forn:0,kg:0,hora:''};
+function cCurrCarga(trs){const mp=new Map();trs.forEach(k=>{sugestaoCarga(k,CG.rac,CG.local,trs).cs.forEach(c=>{const pv=prevCargaC(c,k,trs),F=cFornHoje(c,k),o=mp.get(c)||{c,prev:0,forn:0,kg:0,hora:''};
     o.prev+=pv;o.forn+=F.f;if(F.h)o.hora=F.h;o.kg+=Math.max(0,pv-F.f);mp.set(c,o);});});
   const ord=c=>{const i=(S.cadastro||[]).indexOf(c);return i<0?999:i;};return [...mp.values()].map(o=>Object.assign(o,{feito:o.forn>0&&o.prev-o.forn<=cTol(o.prev)})).sort((a,b)=>ord(a.c)-ord(b.c));}
 /* currais já carregados hoje (batidas finalizadas do mesmo local e ração, num destes tratos) → hora da batida */
