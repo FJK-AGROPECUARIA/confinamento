@@ -1419,7 +1419,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='569';
+const APP_VERSAO='570';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -2393,7 +2393,10 @@ function ajustarTotalCurral(nome,v,o,dia){dia=dia||PV.dia;const feitosK=new Set(
   if(S.prevOrig&&S.prevOrig.v){delete S.prevOrig.v[nome];delete S.prevOrig.set[nome];}return true;}
 /* mudou a quantidade de tratos do curral: mantém o total do dia; tratos já feitos não mudam;
    o que falta é dividido entre os tratos que faltam pela % da nova divisão */
-function mudarNTratos(c,n,o,dia){o=o||S.prev;dia=dia||hojeKey();const tot=totalDia(c,o,dia);setNTratos(c,n);if(tot>0)ajustarTotalCurral(c,tot,o,dia);return tot;}
+function mudarNTratos(c,n,o,dia){o=o||S.prev;dia=dia||hojeKey();const tot=totalDia(c,o,dia);
+  /* v570: curral com todos os tratos do dia já fornecidos: só muda a quantidade para os próximos dias, sem mexer no previsto de hoje */
+  try{const ks=ksDoDia(c,o),R=HIST.filter(r=>r.dia===dia&&r.curral===c&&+r.forn>0);if(ks.length&&R.length&&ks.every(k=>R.some(r=>+r.trato===k))){setNTratos(c,n);if(typeof toast==='function')toast(`${c}: tratos de hoje já fornecidos — a nova quantidade vale a partir de amanhã`);return 0;}}catch(e){}
+  setNTratos(c,n);if(tot>0)ajustarTotalCurral(c,tot,o,dia);return tot;}
 window.mudarNTratos=mudarNTratos;
 function campoPrev(i){return document.querySelector(`#tbPrev input[data-n="${i}"]`);}
 function aplicarPrev(i,t){
