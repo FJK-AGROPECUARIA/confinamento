@@ -110,7 +110,7 @@ async function gSync(puxar){
           J.m.ts=Math.max(Date.now(),(+x.ts||0)+1,(+l.ts||0)+1);G.it[x.uid]=J.m;if(!G.pend.includes(x.uid))G.pend.push(x.uid);mud=true;if(!G_VER_IGN.has(x.tipo))G_VER++;});
         if(G.pend.length)setTimeout(()=>gSync(false).catch(()=>{}),1500);   // v519: manda o que foi juntado
         if(mud){gSave();try{aplicarRenomesHist();limparPrevRenomes();}catch(e){}if(!$('viewGest').hidden&&!gEditando())gRenderManter();}
-        window.gPuxouOk=true;recalcUmaVez();
+        window.gPuxouOk=true;recalcUmaVez();setTimeout(()=>custosParaSistema(false),8000);
       }
     }
   }finally{gSinc=false;if(typeof statusNuvem==='function')statusNuvem();}
@@ -370,7 +370,7 @@ window.gAbrir=modo=>{const leit=RAIZ[GT.t]==='cocho';if(modo==='leit'&&!leit)GT=
 /* uma vez: observações de relatório já lançadas passam para MAIÚSCULA */
 function obsMaiusc(){if(obsMaiusc.ok)return;if(typeof bloqueado==='function'&&bloqueado())return;const L=gTodos('lote');if(!L.length)return;obsMaiusc.ok=1;
   L.forEach(l=>{const o=l.resObs||'',up=o&&o!==o.toUpperCase(),bg=l.cat==='Bois'||l.cat==='Boi';if(up||bg){const c=JSON.parse(JSON.stringify(l));if(up)c.resObs=o.toUpperCase();if(bg)c.cat='Boi gordo';gPut(c);}});}   // e categoria "Bois" vira "Boi gordo"
-function gRender(){try{obsMaiusc();}catch(_){}if(GT&&GT.t!=='rel'&&GT.t!=='simul')RELCMP=null;if(GT&&GT.t!=='simul')SIMV=null;if(GT&&GT.t!=='lotes')gLotAb.clear();   // saiu da lista de lotes: ao voltar, todos os cards abrem minimizados
+function gRender(){window.gGestAberta=true;try{obsMaiusc();}catch(_){}if(GT&&GT.t!=='rel'&&GT.t!=='simul')RELCMP=null;if(GT&&GT.t!=='simul')SIMV=null;if(GT&&GT.t!=='lotes')gLotAb.clear();   // saiu da lista de lotes: ao voltar, todos os cards abrem minimizados
   else if(GT&&GT.t==='lotes'&&gRender.ultEnc!==undefined&&gRender.ultEnc!==!!GT.enc)gLotAb.clear();if(GT&&GT.t==='lotes')gRender.ultEnc=!!GT.enc;
   if(GT&&GT.t==='lotes'&&!['lotes','lote','rel','loteForm','saiForm','custoForm','entNova'].includes(gRender.ultTela)){const hj=hojeKey();gArqIni=somaDias(hj,-30);gArqFim=hj;gArqSel=false;gArqDesm.clear();gResFil='S';gLoc='T';gLotCur='';}   // arquivados: ao chegar de outro menu, filtro volta para os últimos 30 dias
   gRender.ultTela=GT&&GT.t;
@@ -5947,3 +5947,28 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   const pede=()=>{if(!ag)ag=requestAnimationFrame(fit);};
   try{new MutationObserver(pede).observe(document.documentElement,{childList:true,subtree:true});addEventListener('resize',pede);document.fonts&&document.fonts.ready.then(pede);}catch(e){}
   window.fitSelos=fit;})();
+
+/* =====================================================================================
+   RESULTADOS (Sistema FJK): manda o custo de cada lote, dia a dia, com o curral onde estava.
+   O sistema soma esses custos nos animais de cada área. Só roda em aparelho que abriu a Gestão
+   (tem o histórico completo dos tratos), no máximo a cada 30 minutos; os últimos 400 dias são
+   substituídos a cada envio (lote apagado ou corrigido some/corrige no sistema também).
+   ===================================================================================== */
+async function custosParaSistema(forca){try{
+  if(navigator.onLine===false||!window.gGestAberta||!window.gPuxouOk||!(HIST&&HIST.length))return;
+  const K='fjkCustoSisT';if(!forca&&Date.now()-(+localStorage.getItem(K)||0)<1800000)return;localStorage.setItem(K,String(Date.now()));
+  const U='https://jmdjoofjetjcwhpfgyiv.supabase.co/rest/v1/rpc/',KEY='sb_publishable_KuP1vwLUWIAqNDpDdgatxQ_fSkBxhZ1',H={'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY};
+  const X=gCtx(),hoje=hojeKey(),desde=somaDias(hoje,-400),n2=v=>ok(v)?Math.round(v*100)/100:null,lotes=[],grupos=[];let g=[];
+  for(const l of gTodos('lote')){if(!l.ent||!l.ent.dia)continue;const fim=fimLote(l)||hoje;if(fim<desde)continue;lotes.push(l.uid);const L=[];
+    for(let d=l.ent.dia<desde?desde:l.ent.dia,i=0;d<=fim&&d<=hoje&&i<1200;d=somaDias(d,1),i++){const x=diaLote(l,d,X);if(!x||!(x.cab>0))continue;
+      L.push({d,lote:l.uid,nome:l.nome||'',c:x.c||'',sis:l.sistema||'',cab:x.cab,cabop:x.cabOp||0,mn:n2(x.mn),ms:n2(x.ms),r:n2(x.custoR)||0,op:n2(x.custoOp)||0,peso:n2(x.peso)});}
+    if(g.length&&g.length+L.length>2500){grupos.push(g);g=[];}g=g.concat(L);await new Promise(r=>setTimeout(r,0));}
+  if(g.length)grupos.push(g);
+  for(const b of grupos){const r=await fetch(U+'tratos_custos_salvar',{method:'POST',headers:H,body:JSON.stringify({p_linhas:b,p_desde:desde})});if(!r.ok)return;}
+  await fetch(U+'tratos_custos_limpar',{method:'POST',headers:H,body:JSON.stringify({p_lotes:lotes,p_desde:desde})});
+  /* resumo de cada lote (o mesmo "custo/cab/total" e "custo/compra" da tela do lote), para o custo inicial dos animais */
+  const RS=[];for(const u of lotes){const l=G.it[u];try{const C=calcLote(l),cE=C.cabE||0;
+    RS.push({lote:u,nome:l.nome||'',c:curralEm(l,fimLote(l)||hoje)||'',sis:l.sistema||'',ent:l.ent.dia,fim:fimLote(l)||'',cabE:cE,cabAt:C.cabAt||0,r:n2(C.alim),op:n2(C.op),compra:n2(C.compra),cc:cE?n2((C.alim+C.op)/cE):null,pc:cE?n2(C.compra/cE):null});}catch(e){}
+    await new Promise(r=>setTimeout(r,0));}
+  if(RS.length)await fetch(U+'tratos_lotes_salvar',{method:'POST',headers:H,body:JSON.stringify({p_lotes:RS})});
+}catch(e){}}
