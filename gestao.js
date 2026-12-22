@@ -362,7 +362,7 @@ function tpVAplica(){const e=$('gf_tpV');if(!e)return;const tp=e.value,viv=tp===
   const u=$('gf_unid');if(u){const op=[['','Selecione']].concat(viv?UNID_VV:tp==='morto'?UNID_VM:UNID_V),cur=u.value;u.innerHTML=op.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('');u.value=op.some(o=>o[0]===cur)?cur:'';}
   if(viv&&$('gf_rc'))$('gf_rc').value='50,00';try{calcSai('unid');}catch(x){}}
 
-const RAIZ={home:'home',animais:'animais',simul:'animais',entradas:'animais',saidas:'animais',estoque:'estoque',estIns:'estoque',estForm:'estoque',estNF:'estoque',fornec:'estoque',fornForm:'estoque',entRel:'estoque',currais:'currais',curNt:'currais',curOrd:'currais',curForm:'currais',lotes:'animais',pesNova:'animais',entNova:'animais',saiSel:'animais',lote:'animais',loteForm:'animais',pesForm:'animais',entForm:'animais',apartForm:'animais',transfForm:'animais',fechaForm:'animais',achouForm:'animais',saiForm:'animais',faltaForm:'animais',faltaNova:'animais',mudForm:'animais',rel:'animais',custoForm:'animais',
+const RAIZ={home:'home',animais:'animais',sisPend:'animais',simul:'animais',entradas:'animais',saidas:'animais',estoque:'estoque',estIns:'estoque',estForm:'estoque',estNF:'estoque',fornec:'estoque',fornForm:'estoque',entRel:'estoque',currais:'currais',curNt:'currais',curOrd:'currais',curForm:'currais',lotes:'animais',pesNova:'animais',entNova:'animais',saiSel:'animais',lote:'animais',loteForm:'animais',pesForm:'animais',entForm:'animais',apartForm:'animais',transfForm:'animais',fechaForm:'animais',achouForm:'animais',saiForm:'animais',faltaForm:'animais',faltaNova:'animais',mudForm:'animais',rel:'animais',custoForm:'animais',
   cocho:'cocho',cochoGraf:'cocho',fezes:'cocho',med:'cocho',rels:'rels',relTela:'rels',dia:'rels',indices:'rels',confBal:'rels',periodo:'rels',comp:'rels',vendas:'rels',pesagens:'rels',faltRel:'rels',compradores:'rels',cprForm:'rels',racoes:'racoes',racForm:'racoes',racCur:'racoes',mudCur:'currais',trocaCur:'currais',insumos:'estoque',insForm:'estoque',insMS:'insumos',ms:'cocho',cfg:'cfg'};
 /* Leitura de cocho fica no menu Tratos (aba 'leit'); o resto da Gestão na aba 'gest' — as duas usam a mesma tela */
 function gRaiz(t){GT={t};gPilha.length=0;const alvo=RAIZ[t]==='cocho'&&!document.body.classList.contains('modoGest')?'leit':'gest';if(window.abaAtual!==alvo)aba(alvo);else gRender();window.scrollTo({top:0});}
@@ -377,7 +377,7 @@ function gRender(){window.gGestAberta=true;try{obsMaiusc();}catch(_){}if(GT&&GT.
   const b=$('gBox');if(!b)return;b.dataset.tela=GT&&GT.t||'';   // tela atual (o CSS usa para separar os quadros do lote)
   if(window.abaAtual==='gest'&&RAIZ[GT.t]==='cocho'&&!document.body.classList.contains('modoGest')){aba('leit');return;}  // leitura abre no menu Tratos
   if(window.abaAtual==='leit'&&RAIZ[GT.t]!=='cocho'){aba('gest');return;}
-  const f={home:tHome,animais:tAnimais,simul:tSimul,estoque:tEstoque,estIns:tEstIns,estForm:tEstForm,estNF:tEstNF,fornec:tFornec,fornForm:tFornForm,entRel:tEntRel,currais:tCurrais,curForm:tCurForm,curNt:tCurNt,curOrd:tCurOrd,lotes:tLotes,pesNova:tPesNova,entNova:tEntNova,saiSel:tSaiSel,entradas:tEntradas,saidas:tSaidas,lote:tLote,loteForm:tLoteForm,pesForm:tPesForm,entForm:tEntForm,apartForm:tApartForm,transfForm:tTransfForm,fechaForm:tFechaForm,achouForm:tAchouForm,saiForm:tSaiForm,faltaForm:tFaltaForm,faltaNova:tFaltaNova,mudForm:tMudForm,rel:tRelLote,custoForm:tCustoForm,
+  const f={home:tHome,animais:tAnimais,sisPend:(...a)=>tSisPend(...a),simul:tSimul,estoque:tEstoque,estIns:tEstIns,estForm:tEstForm,estNF:tEstNF,fornec:tFornec,fornForm:tFornForm,entRel:tEntRel,currais:tCurrais,curForm:tCurForm,curNt:tCurNt,curOrd:tCurOrd,lotes:tLotes,pesNova:tPesNova,entNova:tEntNova,saiSel:tSaiSel,entradas:tEntradas,saidas:tSaidas,lote:tLote,loteForm:tLoteForm,pesForm:tPesForm,entForm:tEntForm,apartForm:tApartForm,transfForm:tTransfForm,fechaForm:tFechaForm,achouForm:tAchouForm,saiForm:tSaiForm,faltaForm:tFaltaForm,faltaNova:tFaltaNova,mudForm:tMudForm,rel:tRelLote,custoForm:tCustoForm,
     cocho:tCocho,cochoGraf:tCochoGraf,fezes:t=>tFezes(t),med:t=>tMed(t),rels:tRels,relTela:tRelTela,dia:tDia,indices:tIndices,periodo:tPeriodo,comp:tComp,vendas:tVendas,pesagens:tPesagens,faltRel:tFaltRel,compradores:tCompradores,cprForm:tCprForm,racoes:tRacoes,racForm:tRacForm,racCur:tRacCur,mudCur:tMudCur,trocaCur:tTrocaCur,mudEd:tMudEd,insumos:tInsumos,insForm:tInsForm,insMS:tInsMS,ms:tInsMS,cfg:tCfg}[GT.t]||tHome;
   const raiz=GT.raiz||RAIZ[GT.t]||'home';document.querySelectorAll('#subGest button[data-gt]').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.gt===raiz)));
   const cb=$('cfgTBox');if(cb&&$('cfgTParque')&&cb.parentNode!==$('cfgTParque'))$('cfgTParque').appendChild(cb); // ajustes da balança: guarda antes de redesenhar
@@ -719,7 +719,8 @@ function tAnimais(){const B=(c,ic,tx,at,cl)=>`<button type="button" style="--c:$
     ${B('#3f80c4','➕','Novo lote','data-g="novoLote"')}${B('#24507f','🐂','Lotes ativos','data-g="ir" data-t="lotes"')}
     ${B('#2e8b3d','📥','Entrada de<br>animais','data-g="ir" data-t="entradas"')}${B('#c62828','📤','Saída de<br>animais','data-g="ir" data-t="saidas"')}
     ${B('#b8860b','⚖️','Pesagem','data-g="ir" data-t="pesNova"')}${B('#7b4fa0','🔒','Lotes<br>finalizados','data-g="ir" data-t="lotes" data-enc="1"')}
-    ${B('#0f7c80','🧮','Simulação<br>de venda','data-g="ir" data-t="simul"')}${B('#24507f','📈','Relatórios','data-g="raiz" data-t="rels"')}</div></section>`;}
+    ${B('#0f7c80','🧮','Simulação<br>de venda','data-g="ir" data-t="simul"')}${B('#24507f','📈','Relatórios','data-g="raiz" data-t="rels"')}
+    ${(()=>{const n=typeof sispPend==='function'?sispPend().length:0;return B(n?'#e65100':'#5d6b77','🔄',`Do sistema${n?`<br><b>${n} pendente${n>1?'s':''}</b>`:''}`,'data-g="ir" data-t="sisPend"');})()}</div></section>`;}
 /* resultado do lote: considerar ou desconsiderar (relatório feito só para ter média / lançamento, resultado fictício) */
 const resDesc=l=>!!(l&&l.resDesc);
 const resBts=(l,mini)=>{const d=resDesc(l);if(mini)return `<span class="gResTag ${d?'no':'ok'}">${d?'⛔ Relatório NÃO':'✅ Relatório OK'}</span>`;
@@ -5972,3 +5973,69 @@ async function custosParaSistema(forca){try{
     await new Promise(r=>setTimeout(r,0));}
   if(RS.length)await fetch(U+'tratos_lotes_salvar',{method:'POST',headers:H,body:JSON.stringify({p_lotes:RS})});
 }catch(e){}}
+
+/* ===================== DO SISTEMA: movimentações lançadas no sistema FJK que esperam ser lançadas aqui =====================
+   Cada lançamento do sistema (venda, morte, entrada, transferência) num curral ligado ao Tratos vira um item pendente.
+   Nada muda no Tratos enquanto estiver pendente: só quando você abre a linha, completa e salva no formulário do próprio Tratos. */
+const SISP={lista:[],t:0,abre:null};
+const SISP_U='https://jmdjoofjetjcwhpfgyiv.supabase.co/rest/v1/rpc/',SISP_K='sb_publishable_KuP1vwLUWIAqNDpDdgatxQ_fSkBxhZ1';
+async function sispRpc(f,p){const r=await fetch(SISP_U+f,{method:'POST',headers:{'Content-Type':'application/json',apikey:SISP_K,Authorization:'Bearer '+SISP_K},body:JSON.stringify(p||{})});if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();return t?JSON.parse(t):null;}
+async function sispCarregar(){try{SISP.lista=(await sispRpc('tratos_pend_listar'))||[];SISP.t=Date.now();SISP.erro=null;}catch(e){SISP.erro=String(e.message||e);}return SISP.lista;}
+const sispNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+/* linhas do item juntadas por curral (vários animais com brinco viram uma linha só) */
+function sispLinhas(it){const M=new Map();(it.linhas||[]).forEach(x=>{const k=(x.curral||'')+'>'+(x.destino||'');const y=M.get(k)||{curral:x.curral||'',destino:x.destino||'',cab:0,kg:0,valor:0,carc:0,peso:0,categoria:x.categoria||'',causa:x.causa||'',obs:x.obs||''};
+  const c=+x.cab||0;y.cab+=c;if(+x.kg>0)y.kg+=+x.kg;else if(+x.peso>0)y.kg+=(+x.peso)*c;if(+x.carc>0)y.carc+=+x.carc;if(+x.valor>0)y.valor+=+x.valor;M.set(k,y);});
+  return [...M.values()].map((y,i)=>Object.assign(y,{k:i,peso:y.cab&&y.kg?Math.round(y.kg/y.cab*100)/100:0}));}
+const sispFeito=(it,k)=>(it.feitos||[]).some(f=>f.k===k);
+const sispPend=()=>SISP.lista.filter(it=>it.status==='pendente'||it.status==='excluido_no_sistema');
+/* lote do Tratos que está no curral na data (o de mais cabeças) */
+function sispLote(curral,dia){const C=sispNorm(curral);const L=gTodos('lote').filter(l=>!l.del&&sispNorm(curralEm(l,dia))===C&&cabPres(l,dia)>0);L.sort((a,b)=>cabPres(b,dia)-cabPres(a,dia));return L[0]||null;}
+function tSisPend(){if(Date.now()-SISP.t>60000&&!SISP.carr){SISP.carr=1;sispCarregar().then(()=>{SISP.carr=0;if(GT&&GT.t==='sisPend')gRender();});}const L=SISP.lista,hj=hojeKey();
+  const st={pendente:'⏳ Pendente',efetivado:'✅ Lançado no Tratos',descartado:'🗑 Descartado',cancelado:'✕ Excluído no sistema (nada a fazer)',excluido_no_sistema:'⚠ Excluído no sistema depois de lançado aqui: desfaça no Tratos'};
+  const cor={pendente:'#b26a00',efetivado:'#1b7a2e',descartado:'#777',cancelado:'#777',excluido_no_sistema:'#b71c1c'};
+  const cards=L.map(it=>{const ls=sispLinhas(it),inf=it.info||{},pend=it.status==='pendente',ic=it.tipo==='Venda'?'💲':it.tipo==='Morte'?'✝':it.tipo==='Entrada'?'📥':it.tipo==='Transferência'?'↔':'📤';
+    const lin=ls.map(x=>{const f=sispFeito(it,x.k),ond=it.tipo==='Transferência'?`${esc(x.curral)} → ${esc(x.destino)}`:esc(x.curral||x.destino);
+      return `<tr><td><b>${ond}</b>${x.categoria?`<br><small>${esc(x.categoria)}</small>`:''}</td><td class="num">${nf(x.cab)}</td><td class="num">${x.kg?nf(x.kg):'—'}</td><td class="num">${x.peso?nf(x.peso,2):'—'}</td><td class="num">${x.valor?nf(x.valor,2):'—'}</td>
+        <td>${f?'<span style="color:#1b7a2e;font-weight:700">✓ Lançado</span>':pend?`<button class="mini" data-g="sispLanc" data-id="${it.id}" data-k="${x.k}" style="background:#2e7d32;color:#fff;border-color:#2e7d32">Lançar no Tratos</button> <button class="mini" data-g="sispOk" data-id="${it.id}" data-k="${x.k}" title="Já lancei por fora">Marcar lançado</button>`:''}</td></tr>`;}).join('');
+    return `<div class="panel" style="margin:0 0 10px;border-left:5px solid ${cor[it.status]||'#999'}"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">${ic} ${esc(it.tipo)} · ${dB(it.data)}</b><span style="color:${cor[it.status]};font-weight:700;font-size:12px">${st[it.status]||esc(it.status)}</span>
+      ${pend?`<button class="mini danger" data-g="sispDesc" data-id="${it.id}" style="margin-left:auto">Descartar</button>`:it.status==='excluido_no_sistema'?`<button class="mini" data-g="sispCiente" data-id="${it.id}" style="margin-left:auto">Já desfiz</button>`:''}</div>
+      <div class="note" style="margin:4px 0">${esc(it.titulo||it.operacao||'')}${inf.gta?` · GTA ${esc(inf.gta)}`:''}${inf.documento?` · NF ${esc(inf.documento)}`:''}${+inf.valor_liquido>0?` · valor líquido R$ ${nf(+inf.valor_liquido,2)}`:''}</div>
+      <div class="tablebox"><table class="gTab"><thead><tr><th>Curral</th><th class="num">Cab.</th><th class="num">Peso total (kg)</th><th class="num">Peso médio</th><th class="num">Valor (R$)</th><th></th></tr></thead><tbody>${lin}</tbody></table></div></div>`;}).join('');
+  return `${voltar('Animais')}<section class="panel"><h2>🔄 Do sistema</h2><p class="note">Vendas, mortes, entradas e transferências lançadas no sistema FJK nos currais ligados ao Tratos. <b>Nada muda aqui enquanto estiver pendente.</b> Toque em <b>Lançar no Tratos</b>: abre o formulário do Tratos já preenchido; complete o que faltar e salve.</p>
+    <div style="display:flex;gap:8px;margin:6px 0 10px"><button class="mini" data-g="sispAtual">⟳ Atualizar</button>${SISP.t?`<span class="note" style="margin:auto 0">Atualizado às ${new Date(SISP.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>`:''}</div>
+    ${SISP.erro?`<p class="avisoJa">Não foi possível buscar do sistema (${esc(SISP.erro)}). Confira a internet e toque em Atualizar.</p>`:''}
+    ${cards||'<p class="note">Nenhuma movimentação do sistema.</p>'}</section>`;}
+/* abre o formulário do Tratos e vai preenchendo os campos conforme aparecem (só uma vez cada; o que você mexer fica) */
+function sispPreenche(vals){const feito=new Set(),fim=Date.now()+20000;const tick=()=>{if(Date.now()>fim||!SISP.abre)return;
+    Object.entries(vals).forEach(([k,v])=>{if(feito.has(k)||v==null||v==='')return;const e=$('gf_'+k);if(!e)return;if(e.tagName==='SELECT'&&![...e.options].some(o=>o.value===String(v)))return;
+      e.value=String(v);feito.add(k);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));});
+    setTimeout(tick,350);};setTimeout(tick,250);}
+const sispConta=()=>gTodos('saida').length+gTodos('entlote').length+gTodos('lote').length;
+function sispLancar(id,k){const it=SISP.lista.find(x=>x.id===id);if(!it)return;const x=sispLinhas(it).find(y=>y.k===+k);if(!x)return;const dia=it.data,inf=it.info||{};
+  SISP.abre={id,k:+k,n0:sispConta(),t:Date.now()};
+  if(it.tipo==='Venda'||it.tipo==='Morte'||it.tipo==='Saída'){const l=sispLote(x.curral,dia)||sispLote(x.curral,hojeKey());if(!l){SISP.abre=null;return toast(`Nenhum lote do Tratos no curral ${x.curral} em ${dB(dia)}.`);}
+    if(it.tipo==='Morte'){gIr({t:'saiSel',ft:'saiForm',o:'morte',nova:1,raiz:'saidas',id:l.uid});sispPreenche({dia,cab:x.cab,causa:x.causa,obs:['Do sistema',x.obs].filter(Boolean).join(' · ')});return;}
+    if(it.tipo==='Saída'){gIr({t:'saiSel',ft:'transfForm',nova:1,raiz:'saidas',id:l.uid});sispPreenche({tDia:dia,tCab:x.cab,tPeso:x.peso||'',tObs:'Do sistema: saída para '+(x.destino||'pasto')});return;}
+    gIr({t:'saiSel',ft:'saiForm',o:'venda',nova:1,raiz:'saidas',id:l.uid});sispPreenche({tpV:inf.abate?'morto':'vivo',dia,cab:x.cab,pesoVT:x.kg||'',carcT:x.carc||'',vLiq:x.valor||'',obs:['Do sistema',inf.contraparte,inf.documento?'NF '+inf.documento:'',inf.gta?'GTA '+inf.gta:''].filter(Boolean).join(' · ')});return;}
+  if(it.tipo==='Transferência'){const l=sispLote(x.curral,dia)||sispLote(x.curral,hojeKey());if(!l){SISP.abre=null;return toast(`Nenhum lote do Tratos no curral ${x.curral} em ${dB(dia)}.`);}
+    gIr({t:'saiSel',ft:'transfForm',nova:1,raiz:'saidas',id:l.uid});sispPreenche({tDia:dia,tCab:x.cab,tPesoT:x.kg||'',tObs:`Do sistema: ${x.curral} → ${x.destino}`});toast('Escolha o tipo de transferência e o lote de destino ('+x.destino+').');return;}
+  /* entrada: no lote que está no curral de destino; sem lote lá, cria lote novo nesse curral */
+  const l=sispLote(x.destino,dia)||sispLote(x.destino,hojeKey());
+  if(l){gIr({t:'entNova',sel:l.uid,raiz:'animais'});sispPreenche({enTipo:'compra',dia,cab:x.cab,pesoT:x.kg||'',rs:x.valor||'',obs:['Do sistema',inf.contraparte].filter(Boolean).join(' · ')});}
+  else{gIr({t:'entNova',sel:'__novo',raiz:'animais'});sispPreenche({curral:x.destino,dia,cab:x.cab,peso:x.peso||'',vTotC:x.valor||'',nome:x.categoria||''});}}
+/* salvou no formulário (apareceu lançamento novo e saiu do formulário): marca a linha como lançada */
+async function sispVerifica(){const a=SISP.abre;if(!a)return;if(Date.now()-a.t>30*60000){SISP.abre=null;return;}
+  if(sispConta()>a.n0&&!['saiSel','saiForm','transfForm','entNova','loteForm'].includes(GT&&GT.t)){SISP.abre=null;const it=SISP.lista.find(x=>x.id===a.id);if(!it)return;
+    const feitos=(it.feitos||[]).filter(f=>f.k!==a.k).concat([{k:a.k,em:new Date().toISOString()}]),todas=sispLinhas(it).every(y=>feitos.some(f=>f.k===y.k));
+    try{await sispRpc('tratos_pend_marcar',{p_id:it.id,p_status:todas?'efetivado':null,p_feitos:feitos});it.feitos=feitos;if(todas)it.status='efetivado';toast(todas?'Lançado no Tratos: item do sistema concluído.':'Linha lançada no Tratos.');}catch(e){toast('Lançado aqui, mas não consegui avisar o sistema: '+e.message);}}}
+async function sispAcao(a,b){const id=b.dataset.id,it=SISP.lista.find(x=>x.id===id);
+  if(a==='sispAtual'){await sispCarregar();return gRender();}
+  if(a==='sispLanc')return sispLancar(id,b.dataset.k);
+  if(!it)return;
+  if(a==='sispOk'){if(!confirm('Marcar esta linha como já lançada no Tratos? (não lança nada aqui)'))return;const feitos=(it.feitos||[]).filter(f=>f.k!==+b.dataset.k).concat([{k:+b.dataset.k,em:new Date().toISOString(),manual:true}]),todas=sispLinhas(it).every(y=>feitos.some(f=>f.k===y.k));
+    await sispRpc('tratos_pend_marcar',{p_id:id,p_status:todas?'efetivado':null,p_feitos:feitos});it.feitos=feitos;if(todas)it.status='efetivado';return gRender();}
+  if(a==='sispDesc'){if(!confirm('Descartar este item do sistema? Nada será lançado no Tratos.'))return;await sispRpc('tratos_pend_marcar',{p_id:id,p_status:'descartado',p_feitos:null});it.status='descartado';return gRender();}
+  if(a==='sispCiente'){if(!confirm('Confirma que já desfez no Tratos o que tinha sido lançado?'))return;await sispRpc('tratos_pend_marcar',{p_id:id,p_status:'cancelado',p_feitos:null});it.status='cancelado';return gRender();}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-g^="sisp"]');if(!b||!$('gBox')||!$('gBox').contains(b))return;e.stopImmediatePropagation();e.preventDefault();sispAcao(b.dataset.g,b).catch(er=>toast('Erro: '+er.message));},true);
+setInterval(()=>{try{sispVerifica();}catch(_){}},1500);
+setTimeout(()=>sispCarregar().then(()=>{if(GT&&GT.t==='animais')gRender();}),6000);setInterval(()=>sispCarregar().then(()=>{if(GT&&(GT.t==='animais'||GT.t==='sisPend'))gRender();}),5*60000);
