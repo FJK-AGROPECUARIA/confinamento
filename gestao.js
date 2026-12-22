@@ -6018,24 +6018,29 @@ function sispPreenche(vals){const feito=new Set(),fim=Date.now()+20000;const tic
     Object.entries(vals).forEach(([k,v])=>{if(feito.has(k)||v==null||v==='')return;const e=$('gf_'+k);if(!e)return;if(e.tagName==='SELECT'&&![...e.options].some(o=>o.value===String(v)))return;
       e.value=typeof v==='number'&&!/^(cab|tCab)$/.test(k)?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):String(v);feito.add(k);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));});
     setTimeout(tick,350);};setTimeout(tick,250);}
-const sispConta=()=>gTodos('saida').length+gTodos('entlote').length+gTodos('lote').length;
+/* retrato para saber se o formulário foi salvo: quantidade de saídas, entradas e lotes + o lote usado (transferência que só mexe no lote também conta) */
+const sispConta=lu=>{const n=['saida','entlote','lote'].map(t=>gTodos(t).length).join('.');let h='';if(lu&&G.it[lu]){const j=JSON.stringify(G.it[lu]);let x=0;for(let k=0;k<j.length;k++)x=(x*31+j.charCodeAt(k))|0;h=j.length+':'+x;}return n+'|'+h;};
+const sispBase=l=>{if(SISP.abre&&l){SISP.abre.lu=l.uid;SISP.abre.n0=sispConta(l.uid);try{localStorage.setItem('sisp_abre',JSON.stringify(SISP.abre));}catch(_){}}};
+try{const a0=JSON.parse(localStorage.getItem('sisp_abre')||'null');if(a0&&Date.now()-a0.t<30*60000)setTimeout(()=>{if(!SISP.abre)SISP.abre=a0;},0);}catch(_){}
 function sispLancar(id,k){const it=SISP.lista.find(x=>x.id===id);if(!it)return;const x=sispLinhas(it).find(y=>y.k===+k);if(!x)return;const dia=it.data,inf=it.info||{};
-  SISP.abre={id,k:+k,n0:sispConta(),t:Date.now()};
-  if(it.tipo==='Venda'||it.tipo==='Morte'||it.tipo==='Saída'){const l=sispLote(x.curral,dia)||sispLote(x.curral,hojeKey());if(!l){SISP.abre=null;return toast(`Nenhum lote do Tratos no curral ${x.curral} em ${dB(dia)}.`);}
+  SISP.abre={id,k:+k,n0:sispConta(),t:Date.now()};try{localStorage.setItem('sisp_abre',JSON.stringify(SISP.abre));}catch(_){}
+  if(it.tipo==='Venda'||it.tipo==='Morte'||it.tipo==='Saída'){const l=sispLote(x.curral,dia)||sispLote(x.curral,hojeKey());if(!l){SISP.abre=null;return toast(`Nenhum lote do Tratos no curral ${x.curral} em ${dB(dia)}.`);}sispBase(l);
     if(it.tipo==='Morte'){gIr({t:'saiForm',ft:'saiForm',o:'morte',nova:1,raiz:'saidas',id:l.uid});sispPreenche({dia,cab:x.cab,causa:x.causa,obs:['Do sistema',x.obs,sispBr(x)].filter(Boolean).join(' · ')});return;}
     if(it.tipo==='Saída'){gIr({t:'transfForm',ft:'transfForm',tp:null,nova:1,raiz:'saidas',id:l.uid});sispPreenche({tDia:dia,tCab:x.cab,tPeso:x.peso||'',tObs:['Do sistema: saída para '+(x.destino||'pasto'),sispBr(x)].filter(Boolean).join(' · ')});return;}
     gIr({t:'saiForm',ft:'saiForm',o:'venda',nova:1,raiz:'saidas',id:l.uid});sispPreenche({tpV:inf.abate?'morto':'vivo',dia,cab:x.cab,pesoVT:x.kg||'',carcT:x.carc||'',vLiq:x.valor||'',obs:['Do sistema',inf.contraparte,inf.documento?'NF '+inf.documento:'',inf.gta?'GTA '+inf.gta:'',sispBr(x)].filter(Boolean).join(' · ')});return;}
-  if(it.tipo==='Transferência'){const l=sispLote(x.curral,dia)||sispLote(x.curral,hojeKey());if(!l){SISP.abre=null;return toast(`Nenhum lote do Tratos no curral ${x.curral} em ${dB(dia)}.`);}
+  if(it.tipo==='Transferência'){const l=sispLote(x.curral,dia)||sispLote(x.curral,hojeKey());if(!l){SISP.abre=null;return toast(`Nenhum lote do Tratos no curral ${x.curral} em ${dB(dia)}.`);}sispBase(l);
     gIr({t:'transfForm',ft:'transfForm',tp:null,nova:1,raiz:'saidas',id:l.uid});sispPreenche({tDia:dia,tCab:x.cab,tPesoT:x.kg||'',tObs:[`Do sistema: ${x.curral} → ${x.destino}`,sispBr(x)].filter(Boolean).join(' · ')});toast('Escolha o tipo de transferência e o lote de destino ('+x.destino+').');return;}
   /* entrada: no lote que está no curral de destino; sem lote lá, cria lote novo nesse curral */
   const l=sispLote(x.destino,dia)||sispLote(x.destino,hojeKey());
+  if(l)sispBase(l);
   if(l){gIr({t:'entNova',sel:l.uid,raiz:'animais'});sispPreenche({enTipo:'compra',dia,cab:x.cab,pesoT:x.kg||'',rs:x.valor||'',obs:['Do sistema',inf.contraparte].filter(Boolean).join(' · ')});}
   else{gIr({t:'entNova',sel:'__novo',raiz:'animais'});sispPreenche({curral:x.destino,dia,cab:x.cab,peso:x.peso||'',vTotC:x.valor||'',nome:x.categoria||''});}}
 /* salvou no formulário (apareceu lançamento novo e saiu do formulário): marca a linha como lançada */
-async function sispVerifica(){const a=SISP.abre;if(!a)return;if(Date.now()-a.t>30*60000){SISP.abre=null;return;}
-  if(sispConta()>a.n0&&!['saiSel','saiForm','transfForm','entNova','loteForm'].includes(GT&&GT.t)){SISP.abre=null;const it=SISP.lista.find(x=>x.id===a.id);if(!it)return;
+async function sispVerifica(){const a=SISP.abre;if(!a)return;if(Date.now()-a.t>30*60000){SISP.abre=null;try{localStorage.removeItem('sisp_abre');}catch(_){}return;}
+  if(!['saiSel','saiForm','transfForm','entNova','loteForm'].includes(GT&&GT.t)&&!SISP.lista.length)return;
+  if(sispConta(a.lu)!==a.n0&&!['saiSel','saiForm','transfForm','entNova','loteForm'].includes(GT&&GT.t)){SISP.abre=null;try{localStorage.removeItem('sisp_abre');}catch(_){}const it=SISP.lista.find(x=>x.id===a.id);if(!it)return;
     const feitos=(it.feitos||[]).filter(f=>f.k!==a.k).concat([{k:a.k,em:new Date().toISOString()}]),todas=sispLinhas(it).every(y=>feitos.some(f=>f.k===y.k));
-    try{await sispRpc('tratos_pend_marcar',{p_id:it.id,p_status:todas?'efetivado':null,p_feitos:feitos});it.feitos=feitos;if(todas)it.status='efetivado';toast(todas?'Lançado no Tratos: item do sistema concluído.':'Linha lançada no Tratos.');}catch(e){toast('Lançado aqui, mas não consegui avisar o sistema: '+e.message);}}}
+    try{await sispRpc('tratos_pend_marcar',{p_id:it.id,p_status:todas?'efetivado':null,p_feitos:feitos});it.feitos=feitos;if(todas)it.status='efetivado';toast(todas?'Lançado no Tratos: item do sistema concluído.':'Linha lançada no Tratos.');if(GT&&GT.t==='sisPend')gRender();}catch(e){toast('Lançado aqui, mas não consegui avisar o sistema: '+e.message);}}}
 async function sispAcao(a,b){const id=b.dataset.id,it=SISP.lista.find(x=>x.id===id);
   if(a==='sispAtual'){await sispCarregar();return gRender();}
   if(a==='sispLanc')return sispLancar(id,b.dataset.k);
