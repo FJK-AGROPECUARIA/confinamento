@@ -238,8 +238,9 @@ async function lgCarregar(forca){if(LG.carr)return;if(!forca&&LG.d&&Date.now()-L
     LG.d=(j.itens||[]).filter(x=>!/^(Incluiu|Alterou|Excluiu) (ultponto|tomado|prevdia|diag|diagc|retroBk|regraleit|Previsto por dia)\b/.test(String(x.o||''))).map(x=>{const n=nomes[x.ap]||{};return Object.assign({t:+x.t,tp:x.tp,o:x.o,ap:String(x.ap||''),pe:n.p||x.pe||'(sem nome)',tipoAp:n.t||''},lgParse(x))}).sort((a,b)=>b.t-a.t);LG.ts=Date.now();}
   catch(e){LG.erro='Não foi possível buscar o log na nuvem. Verifique a internet e toque em Atualizar.';}
   finally{LG.carr=false;try{if(GT&&GT.cfgSel==='logs')gRenderManter()}catch(e){}}}
-function lgFiltra(sem){const f=LG.f,q=f.q.trim().toLowerCase();return (LG.d||[]).filter(x=>{const dk=kDia(x.t);
-  return (sem==='mes'||!f.mes||dk.slice(0,7)===f.mes)&&(sem==='dia'||!f.dia||dk===f.dia)&&(sem==='pe'||!f.pe||x.pe===f.pe)&&(sem==='ap'||!f.ap||x.ap===f.ap)&&(sem==='tp'||!f.tp||x.tp===f.tp)&&(sem==='as'||!f.as||x.a===f.as)&&(!q||(x.o+' '+x.pe+' '+x.ap+' '+x.a).toLowerCase().includes(q))})}
+const lgSem=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function lgFiltra(sem){const f=LG.f,q=lgSem(f.q.trim());return (LG.d||[]).filter(x=>{const dk=kDia(x.t);
+  return (sem==='mes'||!f.mes||dk.slice(0,7)===f.mes)&&(sem==='dia'||!f.dia||dk===f.dia)&&(sem==='pe'||!f.pe||x.pe===f.pe)&&(sem==='ap'||!f.ap||x.ap===f.ap)&&(sem==='tp'||!f.tp||x.tp===f.tp)&&(sem==='as'||!f.as||x.a===f.as)&&(!q||lgSem(x.o+' '+x.pe+' '+x.ap+' '+x.a).includes(q))})}
 /* filtros no padrão do sistema: nome à esquerda e ◀ caixa ▶ (selSetas, igual aos outros filtros do Tratos) */
 const lgSel=(k,nm,ops)=>{const O=[['','Todos']].concat(ops);if(LG.f[k]&&!O.some(o=>o[0]===LG.f[k]))O.push([LG.f[k],LG.f[k]]);const i=Math.max(0,O.findIndex(o=>o[0]===LG.f[k]));
   return typeof selSetas==='function'?selSetas(nm,O,i,`data-lgp data-k="${k}" data-n`,`data-lg="${k}"`):`<select data-lg="${k}">${O.map(o=>`<option value="${esc(o[0])}"${i===O.indexOf(o)?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`};
