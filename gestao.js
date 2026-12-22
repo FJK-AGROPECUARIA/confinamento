@@ -5980,7 +5980,11 @@ async function custosParaSistema(forca){try{
 const SISP={lista:[],t:0,abre:null};
 const SISP_U='https://jmdjoofjetjcwhpfgyiv.supabase.co/rest/v1/rpc/',SISP_K='sb_publishable_KuP1vwLUWIAqNDpDdgatxQ_fSkBxhZ1';
 async function sispRpc(f,p){const r=await fetch(SISP_U+f,{method:'POST',headers:{'Content-Type':'application/json',apikey:SISP_K,Authorization:'Bearer '+SISP_K},body:JSON.stringify(p||{})});if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();return t?JSON.parse(t):null;}
-async function sispCarregar(){try{SISP.lista=(await sispRpc('tratos_pend_listar'))||[];SISP.t=Date.now();SISP.erro=null;}catch(e){SISP.erro=String(e.message||e);}return SISP.lista;}
+/* a venda feita no sistema gera dois avisos: o da negociação (com comprador, GTA, NF e valores) e o da baixa do lote (só cabeças). Fica só o da negociação:
+   o da baixa some quando há uma venda com comprador na mesma data, fazenda e com as mesmas cabeças */
+function sispDups(L){const cab=it=>(it.linhas||[]).reduce((t,x)=>t+(+x.cab||0),0),neg=L.filter(it=>it.info&&(it.info.contraparte||it.info.documento||it.info.gta));
+  L.forEach(it=>{const inf=it.info||{};it._dup=(it.tipo==='Venda'||it.tipo==='Saída')&&!inf.contraparte&&!inf.documento&&!inf.gta&&neg.some(n=>n!==it&&n.data===it.data&&n.fazenda_id===it.fazenda_id&&cab(n)===cab(it));});return L.filter(it=>!it._dup);}
+async function sispCarregar(){try{SISP.lista=sispDups((await sispRpc('tratos_pend_listar'))||[]);SISP.t=Date.now();SISP.erro=null;}catch(e){SISP.erro=String(e.message||e);}return SISP.lista;}
 const sispNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 /* linhas do item juntadas por curral (vários animais com brinco viram uma linha só) */
 function sispLinhas(it){const M=new Map();(it.linhas||[]).forEach(x=>{const k=(x.curral||'')+'>'+(x.destino||'');const y=M.get(k)||{curral:x.curral||'',destino:x.destino||'',cab:0,kg:0,valor:0,carc:0,peso:0,categoria:x.categoria||'',causa:x.causa||'',obs:x.obs||'',brincos:[]};if(x.brinco)y.brincos.push(x.brinco);
