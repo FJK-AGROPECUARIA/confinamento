@@ -6008,17 +6008,17 @@ function tSisPend(){if(Date.now()-SISP.t>60000&&!SISP.carr){SISP.carr=1;sispCarr
 /* abre o formulário do Tratos e vai preenchendo os campos conforme aparecem (só uma vez cada; o que você mexer fica) */
 function sispPreenche(vals){const feito=new Set(),fim=Date.now()+20000;const tick=()=>{if(Date.now()>fim||!SISP.abre)return;
     Object.entries(vals).forEach(([k,v])=>{if(feito.has(k)||v==null||v==='')return;const e=$('gf_'+k);if(!e)return;if(e.tagName==='SELECT'&&![...e.options].some(o=>o.value===String(v)))return;
-      e.value=String(v);feito.add(k);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));});
+      e.value=typeof v==='number'&&!/^(cab|tCab)$/.test(k)?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):String(v);feito.add(k);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));});
     setTimeout(tick,350);};setTimeout(tick,250);}
 const sispConta=()=>gTodos('saida').length+gTodos('entlote').length+gTodos('lote').length;
 function sispLancar(id,k){const it=SISP.lista.find(x=>x.id===id);if(!it)return;const x=sispLinhas(it).find(y=>y.k===+k);if(!x)return;const dia=it.data,inf=it.info||{};
   SISP.abre={id,k:+k,n0:sispConta(),t:Date.now()};
   if(it.tipo==='Venda'||it.tipo==='Morte'||it.tipo==='Saída'){const l=sispLote(x.curral,dia)||sispLote(x.curral,hojeKey());if(!l){SISP.abre=null;return toast(`Nenhum lote do Tratos no curral ${x.curral} em ${dB(dia)}.`);}
-    if(it.tipo==='Morte'){gIr({t:'saiSel',ft:'saiForm',o:'morte',nova:1,raiz:'saidas',id:l.uid});sispPreenche({dia,cab:x.cab,causa:x.causa,obs:['Do sistema',x.obs].filter(Boolean).join(' · ')});return;}
-    if(it.tipo==='Saída'){gIr({t:'saiSel',ft:'transfForm',nova:1,raiz:'saidas',id:l.uid});sispPreenche({tDia:dia,tCab:x.cab,tPeso:x.peso||'',tObs:'Do sistema: saída para '+(x.destino||'pasto')});return;}
-    gIr({t:'saiSel',ft:'saiForm',o:'venda',nova:1,raiz:'saidas',id:l.uid});sispPreenche({tpV:inf.abate?'morto':'vivo',dia,cab:x.cab,pesoVT:x.kg||'',carcT:x.carc||'',vLiq:x.valor||'',obs:['Do sistema',inf.contraparte,inf.documento?'NF '+inf.documento:'',inf.gta?'GTA '+inf.gta:''].filter(Boolean).join(' · ')});return;}
+    if(it.tipo==='Morte'){gIr({t:'saiForm',ft:'saiForm',o:'morte',nova:1,raiz:'saidas',id:l.uid});sispPreenche({dia,cab:x.cab,causa:x.causa,obs:['Do sistema',x.obs].filter(Boolean).join(' · ')});return;}
+    if(it.tipo==='Saída'){gIr({t:'transfForm',ft:'transfForm',tp:null,nova:1,raiz:'saidas',id:l.uid});sispPreenche({tDia:dia,tCab:x.cab,tPeso:x.peso||'',tObs:'Do sistema: saída para '+(x.destino||'pasto')});return;}
+    gIr({t:'saiForm',ft:'saiForm',o:'venda',nova:1,raiz:'saidas',id:l.uid});sispPreenche({tpV:inf.abate?'morto':'vivo',dia,cab:x.cab,pesoVT:x.kg||'',carcT:x.carc||'',vLiq:x.valor||'',obs:['Do sistema',inf.contraparte,inf.documento?'NF '+inf.documento:'',inf.gta?'GTA '+inf.gta:''].filter(Boolean).join(' · ')});return;}
   if(it.tipo==='Transferência'){const l=sispLote(x.curral,dia)||sispLote(x.curral,hojeKey());if(!l){SISP.abre=null;return toast(`Nenhum lote do Tratos no curral ${x.curral} em ${dB(dia)}.`);}
-    gIr({t:'saiSel',ft:'transfForm',nova:1,raiz:'saidas',id:l.uid});sispPreenche({tDia:dia,tCab:x.cab,tPesoT:x.kg||'',tObs:`Do sistema: ${x.curral} → ${x.destino}`});toast('Escolha o tipo de transferência e o lote de destino ('+x.destino+').');return;}
+    gIr({t:'transfForm',ft:'transfForm',tp:null,nova:1,raiz:'saidas',id:l.uid});sispPreenche({tDia:dia,tCab:x.cab,tPesoT:x.kg||'',tObs:`Do sistema: ${x.curral} → ${x.destino}`});toast('Escolha o tipo de transferência e o lote de destino ('+x.destino+').');return;}
   /* entrada: no lote que está no curral de destino; sem lote lá, cria lote novo nesse curral */
   const l=sispLote(x.destino,dia)||sispLote(x.destino,hojeKey());
   if(l){gIr({t:'entNova',sel:l.uid,raiz:'animais'});sispPreenche({enTipo:'compra',dia,cab:x.cab,pesoT:x.kg||'',rs:x.valor||'',obs:['Do sistema',inf.contraparte].filter(Boolean).join(' · ')});}
