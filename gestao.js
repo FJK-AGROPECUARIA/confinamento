@@ -5987,9 +5987,9 @@ function sispDups(L){const cab=it=>(it.linhas||[]).reduce((t,x)=>t+(+x.cab||0),0
 async function sispCarregar(){try{SISP.lista=sispDups((await sispRpc('tratos_pend_listar'))||[]);SISP.t=Date.now();SISP.erro=null;}catch(e){SISP.erro=String(e.message||e);}return SISP.lista;}
 const sispNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 /* linhas do item juntadas por curral (vários animais com brinco viram uma linha só) */
-function sispLinhas(it){const M=new Map();(it.linhas||[]).forEach(x=>{const k=(x.curral||'')+'>'+(x.destino||'');const y=M.get(k)||{curral:x.curral||'',destino:x.destino||'',cab:0,kg:0,valor:0,carc:0,peso:0,categoria:x.categoria||'',causa:x.causa||'',obs:x.obs||'',brincos:[]};if(x.brinco)y.brincos.push(x.brinco);
-  const c=+x.cab||0;y.cab+=c;if(+x.kg>0)y.kg+=+x.kg;else if(+x.peso>0)y.kg+=(+x.peso)*c;if(+x.carc>0)y.carc+=+x.carc;if(+x.valor>0)y.valor+=+x.valor;M.set(k,y);});
-  return [...M.values()].map((y,i)=>Object.assign(y,{k:i,peso:y.cab&&y.kg?Math.round(y.kg/y.cab*100)/100:0}));}
+function sispLinhas(it){const M=new Map();(it.linhas||[]).forEach(x=>{const k=(x.curral||'')+'>'+(x.destino||'');const y=M.get(k)||{curral:x.curral||'',destino:x.destino||'',cab:0,kg:0,valor:0,carc:0,peso:0,categoria:'',cats:new Map(),causa:x.causa||'',obs:x.obs||'',brincos:[]};if(x.brinco)y.brincos.push(x.brinco);
+  const c=+x.cab||0;y.cab+=c;{const ct=String(x.categoria||'').trim()||'SEM CATEGORIA';y.cats.set(ct,(y.cats.get(ct)||0)+(c||1));}   /* v589: soma as categorias (antes mostrava só a do primeiro animal para todos) */if(+x.kg>0)y.kg+=+x.kg;else if(+x.peso>0)y.kg+=(+x.peso)*c;if(+x.carc>0)y.carc+=+x.carc;if(+x.valor>0)y.valor+=+x.valor;M.set(k,y);});
+  return [...M.values()].map((y,i)=>{const cs=[...y.cats.entries()].sort((a,b)=>b[1]-a[1]);y.categoria=cs.length===1&&cs[0][0]==='SEM CATEGORIA'?'':cs.length===1?cs[0][0]:cs.map(([n,q])=>`${n} (${nf(q)})`).join(' · ');y.catPrinc=cs.length&&cs[0][0]!=='SEM CATEGORIA'?cs[0][0]:'';delete y.cats;return Object.assign(y,{k:i,peso:y.cab&&y.kg?Math.round(y.kg/y.cab*100)/100:0});});}
 const sispBr=x=>x.brincos&&x.brincos.length?'Brincos: '+x.brincos.slice(0,60).join(', ')+(x.brincos.length>60?'…':''):'';
 const sispFeito=(it,k)=>(it.feitos||[]).some(f=>f.k===k);
 const sispPend=()=>SISP.lista.filter(it=>it.status==='pendente'||it.status==='excluido_no_sistema');
@@ -6038,7 +6038,7 @@ function sispLancar(id,k){const it=SISP.lista.find(x=>x.id===id);if(!it)return;c
   const l=sispLote(x.destino,dia)||sispLote(x.destino,hojeKey());
   if(l)sispBase(l);
   if(l){gIr({t:'entNova',sel:l.uid,raiz:'animais'});sispPreenche({enTipo:'compra',dia,cab:x.cab,pesoT:x.kg||'',rs:x.valor||'',obs:['Do sistema',inf.contraparte].filter(Boolean).join(' · ')});}
-  else{gIr({t:'entNova',sel:'__novo',raiz:'animais'});sispPreenche({curral:x.destino,dia,cab:x.cab,peso:x.peso||'',vTotC:x.valor||'',nome:x.categoria||''});}}
+  else{gIr({t:'entNova',sel:'__novo',raiz:'animais'});sispPreenche({curral:x.destino,dia,cab:x.cab,peso:x.peso||'',vTotC:x.valor||'',nome:x.catPrinc||x.categoria||''});}}
 /* salvou no formulário (apareceu lançamento novo e saiu do formulário): marca a linha como lançada */
 async function sispVerifica(){const a=SISP.abre;if(!a)return;if(Date.now()-a.t>30*60000){SISP.abre=null;try{localStorage.removeItem('sisp_abre');}catch(_){}return;}
   if(!['saiSel','saiForm','transfForm','entNova','loteForm'].includes(GT&&GT.t)&&!SISP.lista.length)return;
