@@ -5983,7 +5983,12 @@ async function sispRpc(f,p){const r=await fetch(SISP_U+f,{method:'POST',headers:
 /* a venda feita no sistema gera dois avisos: o da negociação (com comprador, GTA, NF e valores) e o da baixa do lote (só cabeças). Fica só o da negociação:
    o da baixa some quando há uma venda com comprador na mesma data, fazenda e com as mesmas cabeças */
 function sispDups(L){const cab=it=>(it.linhas||[]).reduce((t,x)=>t+(+x.cab||0),0),neg=L.filter(it=>it.info&&(it.info.contraparte||it.info.documento||it.info.gta));
-  L.forEach(it=>{const inf=it.info||{};it._dup=(it.tipo==='Venda'||it.tipo==='Saída')&&!inf.contraparte&&!inf.documento&&!inf.gta&&neg.some(n=>n!==it&&n.data===it.data&&n.fazenda_id===it.fazenda_id&&cab(n)===cab(it));});return L.filter(it=>!it._dup);}
+  L.forEach(it=>{const inf=it.info||{};it._dup=(it.tipo==='Venda'||it.tipo==='Saída')&&!inf.contraparte&&!inf.documento&&!inf.gta&&neg.some(n=>n!==it&&n.data===it.data&&n.fazenda_id===it.fazenda_id&&cab(n)===cab(it));});
+  /* transferência entre fazendas: a entrada da negociação (com origem e valor) já traz os animais; as entradas das operações (lote e brincos) do mesmo dia e curral são a mesma coisa */
+  const dest=it=>sispNorm((it.linhas||[])[0]?.destino||(it.linhas||[])[0]?.curral||''),tn={};
+  L.forEach(it=>{if(it.tipo==='Entrada'&&(it.info||{}).neg&&/^Transfer/i.test(it.operacao||'')&&!/entre fazendas/i.test(it.operacao||'')){const k=it.data+'|'+dest(it);tn[k]=(tn[k]||0)+cab(it);}});
+  const us={};L.forEach(it=>{const inf=it.info||{};if(it._dup||it.tipo!=='Entrada'||inf.neg||inf.contraparte||!/transfer.*entrada/i.test(it.operacao||''))return;const k=it.data+'|'+dest(it);if(!tn[k])return;if((us[k]||0)+cab(it)<=tn[k]){us[k]=(us[k]||0)+cab(it);it._dup=true;}});
+  return L.filter(it=>!it._dup);}
 async function sispCarregar(){try{SISP.lista=sispDups((await sispRpc('tratos_pend_listar'))||[]);SISP.t=Date.now();SISP.erro=null;}catch(e){SISP.erro=String(e.message||e);}return SISP.lista;}
 const sispNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 /* linhas do item juntadas por curral (vários animais com brinco viram uma linha só) */
