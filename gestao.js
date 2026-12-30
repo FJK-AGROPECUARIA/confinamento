@@ -5992,7 +5992,25 @@ function sispDups(L){const cab=it=>(it.linhas||[]).reduce((t,x)=>t+(+x.cab||0),0
   L.forEach(it=>{if(it.tipo==='Entrada'&&(it.info||{}).neg&&/^Transfer/i.test(it.operacao||'')&&!/entre fazendas/i.test(it.operacao||'')){const k=it.data+'|'+dest(it);tn[k]=(tn[k]||0)+cab(it);}});
   const us={};L.forEach(it=>{const inf=it.info||{};if(it._dup||it.tipo!=='Entrada'||inf.neg||inf.contraparte||!/transfer.*entrada/i.test(it.operacao||''))return;const k=it.data+'|'+dest(it);if(!tn[k])return;if((us[k]||0)+cab(it)<=tn[k]){us[k]=(us[k]||0)+cab(it);it._dup=true;}});
   return L.filter(it=>!it._dup);}
-async function sispCarregar(){try{SISP.lista=sispDups((await sispRpc('tratos_pend_listar'))||[]);SISP.t=Date.now();SISP.erro=null;}catch(e){SISP.erro=String(e.message||e);}return SISP.lista;}
+/* v592: pendentes do mesmo dia e do mesmo tipo (entrada, venda, morte, saída, transferência) viram um item só, somando por lote/curral (vários manejos e compras no dia = um lançamento de entrada ou saída) */
+function sispJunta(L){const pend=L.filter(it=>it.status==='pendente'&&!it._grp),out=L.filter(it=>!pend.includes(it)),G=new Map();
+  pend.forEach(it=>{const k=it.data+'|'+it.tipo+'|'+(it.fazenda_id||'');if(!G.has(k))G.set(k,[]);G.get(k).push(it);});
+  G.forEach(arr=>{if(arr.length===1){out.push(arr[0]);return;}
+    const linhas=[];arr.forEach(it=>(it.linhas||[]).forEach(x=>linhas.push({...x,_src:it.id})));
+    const inf={};['contraparte','documento','gta'].forEach(c=>{const v=[...new Set(arr.map(it=>(it.info||{})[c]).filter(Boolean))];if(v.length)inf[c]=v.join(', ');});
+    const g={id:'g:'+arr.map(it=>it.id).join(','),_grp:arr,tipo:arr[0].tipo,data:arr[0].data,fazenda_id:arr[0].fazenda_id,operacao:arr[0].operacao,status:'pendente',titulo:'Somado do dia ('+arr.length+' lançamentos do sistema)',info:inf,linhas,feitos:[]};
+    /* linha do item somado já lançada = lançada em todos os itens de origem */
+    const chave=y=>(y.curral||'')+'>'+(y.destino||'');sispLinhas(g).forEach(y=>{if(arr.every(it=>{const r=sispLinhas(it).find(z=>chave(z)===chave(y));return !r||(it.feitos||[]).some(f=>f.k===r.k);}))g.feitos.push({k:y.k});});
+    out.push(g);});
+  return out.sort((a,b)=>String(b.data).localeCompare(String(a.data)));}
+/* marca uma linha como lançada; no item somado, marca a mesma linha (lote/curral) em cada item de origem */
+async function sispMarcaK(it,k,manual){const novo=(src,kk)=>(src.feitos||[]).filter(f=>f.k!==kk).concat([{k:kk,em:new Date().toISOString(),...(manual?{manual:true}:{})}]);
+  if(!it._grp){const feitos=novo(it,k),todas=sispLinhas(it).every(y=>feitos.some(f=>f.k===y.k));await sispRpc('tratos_pend_marcar',{p_id:it.id,p_status:todas?'efetivado':null,p_feitos:feitos});it.feitos=feitos;if(todas)it.status='efetivado';return todas;}
+  const y=sispLinhas(it).find(z=>z.k===k),ch=z=>(z.curral||'')+'>'+(z.destino||'');
+  for(const src of it._grp){const r=sispLinhas(src).find(z=>ch(z)===ch(y));if(!r)continue;const feitos=novo(src,r.k),todas=sispLinhas(src).every(z=>feitos.some(f=>f.k===z.k));await sispRpc('tratos_pend_marcar',{p_id:src.id,p_status:todas?'efetivado':null,p_feitos:feitos});src.feitos=feitos;if(todas)src.status='efetivado';}
+  it.feitos=(it.feitos||[]).filter(f=>f.k!==k).concat([{k}]);const todas=sispLinhas(it).every(z=>it.feitos.some(f=>f.k===z.k));if(todas)it.status='efetivado';return todas;}
+async function sispMarcaSt(it,st){for(const src of (it._grp||[it])){await sispRpc('tratos_pend_marcar',{p_id:src.id,p_status:st,p_feitos:null});src.status=st;}it.status=st;}
+async function sispCarregar(){try{SISP.lista=sispJunta(sispDups((await sispRpc('tratos_pend_listar'))||[]));SISP.t=Date.now();SISP.erro=null;}catch(e){SISP.erro=String(e.message||e);}return SISP.lista;}
 const sispNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 /* linhas do item juntadas por curral (vários animais com brinco viram uma linha só) */
 function sispLinhas(it){const M=new Map();(it.linhas||[]).forEach(x=>{const k=(x.curral||'')+'>'+(x.destino||'');const y=M.get(k)||{curral:x.curral||'',destino:x.destino||'',cab:0,kg:0,valor:0,carc:0,peso:0,categoria:'',cats:new Map(),causa:x.causa||'',obs:x.obs||'',brincos:[]};if(x.brinco)y.brincos.push(x.brinco);
@@ -6051,16 +6069,14 @@ function sispLancar(id,k){const it=SISP.lista.find(x=>x.id===id);if(!it)return;c
 async function sispVerifica(){const a=SISP.abre;if(!a)return;if(Date.now()-a.t>30*60000){SISP.abre=null;try{localStorage.removeItem('sisp_abre');}catch(_){}return;}
   if(!['saiSel','saiForm','transfForm','entNova','loteForm'].includes(GT&&GT.t)&&!SISP.lista.length)return;
   if(sispConta(a.lu)!==a.n0&&!['saiSel','saiForm','transfForm','entNova','loteForm'].includes(GT&&GT.t)){SISP.abre=null;try{localStorage.removeItem('sisp_abre');}catch(_){}const it=SISP.lista.find(x=>x.id===a.id);if(!it)return;
-    const feitos=(it.feitos||[]).filter(f=>f.k!==a.k).concat([{k:a.k,em:new Date().toISOString()}]),todas=sispLinhas(it).every(y=>feitos.some(f=>f.k===y.k));
-    try{await sispRpc('tratos_pend_marcar',{p_id:it.id,p_status:todas?'efetivado':null,p_feitos:feitos});it.feitos=feitos;if(todas)it.status='efetivado';toast(todas?'Lançado no Tratos: item do sistema concluído.':'Linha lançada no Tratos.');if(GT&&GT.t==='sisPend')gRender();}catch(e){toast('Lançado aqui, mas não consegui avisar o sistema: '+e.message);}}}
+    try{const todas=await sispMarcaK(it,a.k,false);toast(todas?'Lançado no Tratos: item do sistema concluído.':'Linha lançada no Tratos.');if(GT&&GT.t==='sisPend')gRender();}catch(e){toast('Lançado aqui, mas não consegui avisar o sistema: '+e.message);}}}
 async function sispAcao(a,b){const id=b.dataset.id,it=SISP.lista.find(x=>x.id===id);
   if(a==='sispAtual'){await sispCarregar();return gRender();}
   if(a==='sispLanc')return sispLancar(id,b.dataset.k);
   if(!it)return;
-  if(a==='sispOk'){if(!await perg('Marcar como já lançado?','Esta linha fica marcada como já lançada no Tratos. Nada é lançado aqui.','Marcar lançado','Voltar',true))return;const feitos=(it.feitos||[]).filter(f=>f.k!==+b.dataset.k).concat([{k:+b.dataset.k,em:new Date().toISOString(),manual:true}]),todas=sispLinhas(it).every(y=>feitos.some(f=>f.k===y.k));
-    await sispRpc('tratos_pend_marcar',{p_id:id,p_status:todas?'efetivado':null,p_feitos:feitos});it.feitos=feitos;if(todas)it.status='efetivado';return gRender();}
-  if(a==='sispDesc'){if(!await perg('Descartar este item?','Nada será lançado no Tratos.','Descartar','Voltar'))return;await sispRpc('tratos_pend_marcar',{p_id:id,p_status:'descartado',p_feitos:null});it.status='descartado';return gRender();}
-  if(a==='sispCiente'){if(!confirm('Confirma que já desfez no Tratos o que tinha sido lançado?'))return;await sispRpc('tratos_pend_marcar',{p_id:id,p_status:'cancelado',p_feitos:null});it.status='cancelado';return gRender();}}
+  if(a==='sispOk'){if(!await perg('Marcar como já lançado?','Esta linha fica marcada como já lançada no Tratos. Nada é lançado aqui.','Marcar lançado','Voltar',true))return;await sispMarcaK(it,+b.dataset.k,true);return gRender();}
+  if(a==='sispDesc'){if(!await perg('Descartar este item?','Nada será lançado no Tratos.','Descartar','Voltar'))return;await sispMarcaSt(it,'descartado');return gRender();}
+  if(a==='sispCiente'){if(!confirm('Confirma que já desfez no Tratos o que tinha sido lançado?'))return;await sispMarcaSt(it,'cancelado');return gRender();}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-g^="sisp"]');if(!b||!$('gBox')||!$('gBox').contains(b))return;e.stopImmediatePropagation();e.preventDefault();sispAcao(b.dataset.g,b).catch(er=>toast('Erro: '+er.message));},true);
 setInterval(()=>{try{sispVerifica();}catch(_){}},1500);
 setTimeout(()=>sispCarregar().then(()=>{if(GT&&GT.t==='animais')gRender();}),6000);setInterval(()=>sispCarregar().then(()=>{if(GT&&(GT.t==='animais'||GT.t==='sisPend'))gRender();}),5*60000);
