@@ -888,7 +888,7 @@ function tLoteForm(t){
     {k:'unid',l:'Preço de compra em',t:'sel',op:e.unid==='arroba'?UNID_C.concat([['arroba','R$/@ morto']]):UNID_C,v:e.unid||(l?'arroba':'')},{k:'preco',l:'Preço de compra',t:'rs',v:e.preco,meia:1},{k:'rcC',l:'Rendimento de carcaça na compra',suf:'%',t:'num',v:e.rcC||50,meia:1,ajuda:'Compra por @: peso × rendimento ÷ 15. 50% é o mesmo que peso vivo ÷ 30.'},{k:'cGrupo',l:'Compra na alteração em grupo',t:'sel',op:[['0','🔒 Bloqueada (não muda pela lista)'],['1','✓ Liberada (pode mudar pela lista)']],v:l&&l.compraGrupo===false?'0':'1'},
     {k:'outros',l:'Frete, comissão e outros da compra',suf:'total',t:'rs',v:e.outros,meia:1},{k:'vTotC',l:'Valor total da compra (entrada)',t:'rs',v:'',meia:1,ajuda:'Calculado pelo preço; digitando o valor total, o preço é calculado.'},
     );
-  if(novo)fs.push({k:'racao',l:'Ração',t:'sel',op:opRacoes(),v:''});
+  if(novo)fs.push({k:'racao',l:'Ração *',t:'sel',op:opRacoes(),v:''});
   fs.push({k:'gmd',l:'Ganho por dia (meta)',suf:'kg/cab/dia',t:'num',v:l?l.gmd:1.5,meia:1},{k:'diasPrev',l:'Dias de cocho previstos',t:'num',v:v('diasPrev'),meia:1},
     {k:'alvo',l:'Peso de saída desejado',suf:'kg',t:'num',v:v('alvo'),meia:1},{k:'rcPrev',l:'Estimativa de venda · rendimento de carcaça',suf:'%',t:'num',v:v('rcPrev')||'',meia:1},{k:'simPreco',l:'Estimativa de venda · preço da @',t:'rs',v:l&&l.simPreco?l.simPreco:'',meia:1},
     {k:'obs',l:'Observação',v:v('obs')});
@@ -932,7 +932,7 @@ function salvaLote(id){
   if(!(cab>0))return toast('Coloque as cabeças');if(!(peso>0))return toast('Coloque o peso de entrada médio');
   if($('gf_unid')&&!fv('unid'))return toast('Escolha em que é o preço de compra');
   const l=id?JSON.parse(JSON.stringify(G.it[id])):{uid:novoId('lote'),tipo:'lote',curr:[],rac:[]};
-  if(!id){const c=fv('curral');if(!c)return toast('Escolha o curral');l.curr=[{desde:dia,c}];const r=fv('racao');l.rac=r?[{desde:dia,r}]:[];}
+  if(!id){const c=fv('curral');if(!c)return toast('Escolha o curral');const r=fv('racao');if(!r)return toast('Escolha a ração que o lote vai receber');l.curr=[{desde:dia,c}];l.rac=[{desde:dia,r}];}
   else{if(l.curr.length&&l.curr[0].desde>dia)l.curr[0].desde=dia;if(l.rac.length&&l.rac[0].desde>dia)l.rac[0].desde=dia;}
   const e0=l.ent||{};l.nome=nome.toUpperCase();l.ent={dia,cab,peso,pesoC:null,unid:fv('unid'),preco:fn('preco'),rcC:fn('rcC')||50,outros:fn('outros')||0,origem:e0.origem||'',gta:e0.gta||''};
   if($('gf_sexo')&&!fv('sexo'))return toast('Escolha o sexo do lote');if($('gf_sistema'))l.sistema=fv('sistema');l.sexo=fv('sexo');l.cat=fv('cat');l.raca=fv('raca');l.idade=fn('idade')||null;
