@@ -4931,7 +4931,10 @@ function nfDoTexto(t){const T=String(t||'').replace(/\s+/g,' '),U=semAc(T);
   /* descrição vazia: procura o nome de um insumo cadastrado no texto da nota */
   itens.forEach(x=>{if(!x.desc||!nfAcharIns(x.desc))x.desc=x.desc||'';x.todo=T;});
   return {dia:dt?dt.split('/').reverse().join('-'):'',forn,num,vNF,itens};}
-const nfFator=u=>{u=semAc(u).replace(/[^A-Z]/g,'');return /^(KG|KGS|QUILO|QUILOS|KILO)$/.test(u)?1:/^(TON|TONS|TN|T|TO|TL|TONELADA)$/.test(u)?1000:null;};
+const nfFator=(u,desc)=>{u=semAc(u).replace(/[^A-Z]/g,'');if(/^(KG|KGS|QUILO|QUILOS|KILO)$/.test(u))return 1;if(/^(TON|TONS|TN|T|TO|TL|TONELADA)$/.test(u))return 1000;
+  /* v592: saco/fardo/big bag etc.: o peso de cada um vem na descrição (ex.: "ENERGY FULL - 25KG" → 25 kg por saco) */
+  if(desc){const m=semAc(desc).match(/(\d+(?:[.,]\d+)?)\s*(KG|KGS|QUILOS?|K)\b/);if(m){const v=parseFloat(m[1].replace(/\.(?=\d{3}$)/,'').replace(',','.'));if(v>0&&v<=2000)return v;}const t=semAc(desc).match(/(\d+(?:[.,]\d+)?)\s*(TON|TONELADAS?)\b/);if(t){const v=parseFloat(t[1].replace(',','.'));if(v>0&&v<=50)return v*1000;}}
+  return null;};
 function nfAcharIns(desc){const D=semAc(desc),I=gTodos('insumo').filter(i=>!i.inativo);let best=null,bs=0;
   I.forEach(i=>{const ws=semAc(i.nome).split(/[^A-Z0-9]+/).filter(w=>w.length>=3);let sc=0;ws.forEach(w=>{if(D.includes(w))sc+=w.length;});if(sc>bs){bs=sc;best=i;}});return best?best.uid:'';}
 function nfCanvasDe(file,max){return new Promise((ok_,er)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok_(cv);};im.onerror=er;im.src=u;});}
@@ -4945,7 +4948,7 @@ async function nfLer(file){if(!file)return;NF={lendo:true,nome:file.name};gRende
       img=await new Promise(o=>cv.toBlob(o,'image/jpeg',.85));if(txt.replace(/\s/g,'').length<60)txt=await nfOCR(cv);r=nfDoTexto(txt);}
     else{img=file;r=nfDoTexto(await nfOCR(await nfCanvasDe(file,2200)));}
     if(img){try{NF_IMG={big:await fzRedim(img,1600,.7),mini:await fzRedim(img,300,.6)};}catch(e){NF_IMG=null;}}
-    const its=(r.itens&&r.itens.length?r.itens:[{desc:'',un:'',qtd:NaN,vTot:r.vNF}]).map(x=>{const f=nfFator(x.un),todo=x.todo;delete x.todo;return Object.assign({},x,{ins:nfAcharIns(x.desc)||(r.itens.length<=1&&todo?nfAcharIns(todo):''),kg:ok(x.qtd)&&f?Math.round(x.qtd*f):NaN});});
+    const its=(r.itens&&r.itens.length?r.itens:[{desc:'',un:'',qtd:NaN,vTot:r.vNF}]).map(x=>{const f=nfFator(x.un,x.desc),todo=x.todo;delete x.todo;return Object.assign({},x,{ins:nfAcharIns(x.desc)||(r.itens.length<=1&&todo?nfAcharIns(todo):''),kg:ok(x.qtd)&&f?Math.round(x.qtd*f):NaN});});
     NF=Object.assign({},r,{itens:its,nome:file.name});}
   catch(e){console.error(e);NF={erro:'Não consegui ler esta nota. Tente o arquivo XML ou o PDF da nota, ou uma foto mais nítida.',nome:file.name};}
   gRender();}
@@ -4958,7 +4961,7 @@ function tEstNF(){const I=gTodos('insumo').filter(i=>!i.inativo).sort(porNome),o
   return `${voltar()}<section class="panel"><h2>Entrada pela nota fiscal</h2>
     ${NF_IMG?`<img class="gNfImg" src="${NF_IMG.mini}" alt="nota">`:''}<p class="note">Lido de ${esc(NF.nome||'')}${ok(NF.vNF)?` · valor total da nota ${rs(NF.vNF)}`:''}. Confira e corrija se precisar.</p>
     <div class="gForm">${[{k:'edia',l:'Data',t:'dia',v:NF.dia||hojeKey(),meia:1},{k:'eobs',l:'Fornecedor',v:(()=>{const n=String(NF.forn||'').trim(),a=fornecedores().find(x=>fSem(x)===fSem(n));return a||n;})(),sug:'forn'},{k:'enota',l:'Nº da NF',v:NF.num||'',meia:1}].map(campo).join('')}</div>
-    ${NF.itens.map((x,i)=>`<div class="gNfItem"><p class="note"><b>Na nota:</b> ${esc(x.desc||'—')}${ok(x.qtd)?` · ${nf(x.qtd,3)} ${esc(x.un||'')}`:''}${ok(x.vTot)?` · ${rs(x.vTot)}`:''}${ok(x.qtd)&&!nfFator(x.un)?` <b>· unidade ${esc(x.un||'?')}: coloque os kg</b>`:''}</p>
+    ${NF.itens.map((x,i)=>`<div class="gNfItem"><p class="note"><b>Na nota:</b> ${esc(x.desc||'—')}${ok(x.qtd)?` · ${nf(x.qtd,3)} ${esc(x.un||'')}`:''}${ok(x.vTot)?` · ${rs(x.vTot)}`:''}${ok(x.qtd)&&!nfFator(x.un,x.desc)?` <b>· unidade ${esc(x.un||'?')}: coloque os kg</b>`:ok(x.qtd)&&nfFator(x.un,x.desc)!==1&&!nfFator(x.un)?` <b>· ${nf(x.qtd,0)} ${esc(x.un||'')} × ${nf(nfFator(x.un,x.desc),0)} kg = ${nf(x.qtd*nfFator(x.un,x.desc),0)} kg</b>`:''}</p>
       <div class="gForm">${campo({k:'nfp'+i,l:'Produto',t:'sel',op,v:x.ins})}</div>
       <div class="gTres">${[{k:'nfk'+i,l:'Quantidade',suf:'kg',t:'num',v:ok(x.kg)?x.kg:''},{k:'nfv'+i,l:'Valor total',t:'rs',v:ok(x.vTot)?x.vTot:''},{k:'nfu'+i,l:'Valor por kg',t:'rs',v:ok(x.kg)&&ok(x.vTot)&&x.kg>0?Math.round(x.vTot/x.kg*100)/100:''}].map(campo).join('')}</div></div>`).join('')}
     <p class="note">Item sem produto escolhido não é lançado.</p>
