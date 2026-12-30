@@ -4959,7 +4959,7 @@ function tEstNF(){const I=gTodos('insumo').filter(i=>!i.inativo).sort(porNome),o
   if(NF.lendo)return `${voltar()}<section class="panel"><h2>Entrada pela nota fiscal</h2><p class="note">Lendo a nota ${esc(NF.nome||'')}… (foto pode levar alguns segundos)</p></section>`;
   if(NF.erro)return `${voltar()}<section class="panel"><h2>Entrada pela nota fiscal</h2><p class="aviso warn">${esc(NF.erro)}</p><button data-g="nfOutra">Escolher outro arquivo</button></section>`;
   return `${voltar()}<section class="panel"><h2>Entrada pela nota fiscal</h2>
-    ${NF_IMG?`<img class="gNfImg" src="${NF_IMG.mini}" alt="nota">`:''}<p class="note">Lido de ${esc(NF.nome||'')}${ok(NF.vNF)?` · valor total da nota ${rs(NF.vNF)}`:''}. Confira e corrija se precisar.</p>
+    ${NF_IMG?`<img class="gNfImg" src="${NF_IMG.mini}" alt="nota">`:''}<p class="note">Lido de ${esc(NF.nome||'')}${ok(NF.vNF)?` · valor total da nota ${rs(NF.vNF)}`:''}. Confira e corrija se precisar.</p>${(()=>{const D=nfDupl(NF.num,NF.forn);return D.length?`<p class="aviso warn" style="background:#fdecea;border-color:#e53935;color:#b71c1c">⚠ Esta nota (NF ${esc(String(NF.num))}${NF.forn?' · '+esc(NF.forn):''}) já foi ${nfDuplTxt(D)}. Lançar de novo duplica a entrada.</p>`:'';})()}
     <div class="gForm">${[{k:'edia',l:'Data',t:'dia',v:NF.dia||hojeKey(),meia:1},{k:'eobs',l:'Fornecedor',v:(()=>{const n=String(NF.forn||'').trim(),a=fornecedores().find(x=>fSem(x)===fSem(n));return a||n;})(),sug:'forn'},{k:'enota',l:'Nº da NF',v:NF.num||'',meia:1}].map(campo).join('')}</div>
     ${NF.itens.map((x,i)=>`<div class="gNfItem"><p class="note"><b>Na nota:</b> ${esc(x.desc||'—')}${ok(x.qtd)?` · ${nf(x.qtd,3)} ${esc(x.un||'')}`:''}${ok(x.vTot)?` · ${rs(x.vTot)}`:''}${ok(x.qtd)&&!nfFator(x.un,x.desc)?` <b>· unidade ${esc(x.un||'?')}: coloque os kg</b>`:ok(x.qtd)&&nfFator(x.un,x.desc)!==1&&!nfFator(x.un)?` <b>· ${nf(x.qtd,0)} ${esc(x.un||'')} × ${nf(nfFator(x.un,x.desc),0)} kg = ${nf(x.qtd*nfFator(x.un,x.desc),0)} kg</b>`:''}</p>
       <div class="gForm">${campo({k:'nfp'+i,l:'Produto',t:'sel',op,v:x.ins})}</div>
@@ -4969,9 +4969,17 @@ function tEstNF(){const I=gTodos('insumo').filter(i=>!i.inativo).sort(porNome),o
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='nfArq'&&e.target.files&&e.target.files[0])nfLer(e.target.files[0]);});
 document.addEventListener('input',e=>{const m=/^gf_nf([kvu])(\d+)$/.exec((e.target&&e.target.id)||'');if(!m)return;const i=m[2],kg=fn('nfk'+i),tot=fn('nfv'+i),pk=fn('nfu'+i),T=$('gf_nfv'+i),P=$('gf_nfu'+i);if(!T||!P)return;
   if(m[1]==='u'){if(kg>0&&pk>0)T.value=rsIn(Math.round(pk*kg*100)/100);}else if(kg>0&&tot>0)P.value=rsIn(Math.round(tot/kg*100)/100);});
+/* v598: nota já lançada (mesmo número e mesmo fornecedor) — avisa ao ler e pergunta antes de lançar de novo */
+const nfNorm=v=>String(v||'').replace(/\D/g,'').replace(/^0+/,'');
+function nfDupl(nota,forn){const n=nfNorm(nota);if(!n)return [];const f=fSem(forn).replace(/[^A-Z0-9]/g,'');
+  return gTodos('estmov').filter(m=>{if(m.mov!=='ent'||m.del)return false;const mn=nfNorm(m.nota||(m.nf&&m.nf.num)||((/NF[\s:.ºo°#-]*(\d+)/i.exec(m.obs||'')||[])[1]));if(mn!==n)return false;
+    const g=fSem(entForn(m)).replace(/[^A-Z0-9]/g,'');return !f||!g||g===f||g.includes(f)||f.includes(g);});}
+function nfDuplTxt(D){const dias=[...new Set(D.map(m=>dB(m.dia)))].join(', '),kg=D.reduce((a,m)=>a+(+m.kg||0),0),rs_=D.reduce((a,m)=>a+(+m.rs||0),0);
+  return `lançada em ${dias} (${D.length} item${D.length>1?'s':''} · ${nf(kg,0)} kg${rs_>0?' · '+rs(rs_):''})`;}
 async function nfSalvar(){if(!NF||!NF.itens)return;const dia=fv('edia'),obs=(fv('eobs')||'').trim(),nota=(fv('enota')||'').trim().replace(/^NF[\s:.ºo°#-]*/i,'');if(!dia)return toast('Coloque a data');
   const L=NF.itens.map((x,i)=>({ins:fv('nfp'+i),kg:fn('nfk'+i),rs:fn('nfv'+i)>0?fn('nfv'+i):fn('nfu'+i)>0?Math.round(fn('nfu'+i)*fn('nfk'+i)*100)/100:0})).filter(x=>x.ins);
   if(!L.length)return toast('Escolha o produto');if(L.some(x=>!(x.kg>0)))return toast('Coloque a quantidade em kg');
+  {const D=nfDupl(nota,obs);if(D.length&&!await perg('Nota já lançada',`A NF ${nota}${obs?' de '+obs:''} já foi ${nfDuplTxt(D)}. Lançar de novo vai duplicar a entrada no estoque.`,'Lançar mesmo assim','Cancelar',false))return;}
   let anexo=null;if(NF_IMG&&navigator.onLine){toast('Guardando a nota…');try{const r=await postApi({acao:'fotoSalvar',img:NF_IMG.big.split(',')[1],mini:NF_IMG.mini.split(',')[1],nome:`NF ${nota||NF.num||''} ${dB(dia).replace(/\//g,'-')} ${Date.now()}`});if(r&&r.id){anexo={id:r.id,idMini:r.idMini||r.id,num:nota||NF.num||''};FZ_FOTO[anexo.idMini]=NF_IMG.mini;FZ_FOTO[anexo.id]=NF_IMG.big;}}catch(e){}}
   L.forEach(x=>{const e={uid:novoId('est'),tipo:'estmov',dia,ins:x.ins,mov:'ent',kg:x.kg,rs:x.rs,obs,nf:anexo};if(nota)e.nota=nota;gPut(e);});
   toast(`${L.length} entrada(s) lançada(s)${NF_IMG&&!anexo?' · a imagem da nota não foi guardada (sem internet)':''}`);NF=null;NF_IMG=null;GT={t:'estoque'};gRender();window.scrollTo({top:0});}
