@@ -6021,7 +6021,13 @@ const sispFeito=(it,k)=>(it.feitos||[]).some(f=>f.k===k);
 const sispPend=()=>SISP.lista.filter(it=>it.status==='pendente'||it.status==='excluido_no_sistema');
 /* lote do Tratos que está no curral na data (o de mais cabeças) */
 function sispLote(curral,dia){const C=sispNorm(curral);const L=gTodos('lote').filter(l=>!l.del&&sispNorm(curralEm(l,dia))===C&&cabPres(l,dia)>0);L.sort((a,b)=>cabPres(b,dia)-cabPres(a,dia));return L[0]||null;}
-function tSisPend(){if(Date.now()-SISP.t>60000&&!SISP.carr){SISP.carr=1;sispCarregar().then(()=>{SISP.carr=0;if(GT&&GT.t==='sisPend')gRender();});}const L=SISP.lista,hj=hojeKey();
+/* filtro da tela: Pendentes / Lançados / Descartados (marca um ou mais); abre só nos Pendentes */
+const SISP_GR={pend:['pendente','excluido_no_sistema'],lanc:['efetivado'],desc:['descartado','cancelado']};
+function tSisPend(){if(Date.now()-SISP.t>60000&&!SISP.carr){SISP.carr=1;sispCarregar().then(()=>{SISP.carr=0;if(GT&&GT.t==='sisPend')gRender();});}
+  if(!SISP.fil)SISP.fil=new Set(['pend']);const stOk=new Set([...SISP.fil].flatMap(k=>SISP_GR[k]));
+  const nGr=k=>SISP.lista.filter(it=>SISP_GR[k].includes(it.status)).length;
+  const L=SISP.lista.filter(it=>stOk.has(it.status)),hj=hojeKey();
+  const filH=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">${[['pend','⏳ Pendentes','#b26a00'],['lanc','✅ Lançados','#1b7a2e'],['desc','🗑 Descartados','#777']].map(([k,t,c])=>{const on=SISP.fil.has(k);return `<button class="mini" data-g="sispFil" data-f="${k}" style="${on?`background:${c};color:#fff;border-color:${c}`:''}">${t} (${nGr(k)})</button>`;}).join('')}</div>`;
   const st={pendente:'⏳ Pendente',efetivado:'✅ Lançado no Tratos',descartado:'🗑 Descartado',cancelado:'✕ Excluído no sistema (nada a fazer)',excluido_no_sistema:'⚠ Excluído no sistema depois de lançado aqui: desfaça no Tratos'};
   const cor={pendente:'#b26a00',efetivado:'#1b7a2e',descartado:'#777',cancelado:'#777',excluido_no_sistema:'#b71c1c'};
   const cards=L.map(it=>{const ls=sispLinhas(it),inf=it.info||{},pend=it.status==='pendente',ic=it.tipo==='Venda'?'💲':it.tipo==='Morte'?'✝':it.tipo==='Entrada'?'📥':it.tipo==='Transferência'?'↔':'📤';
@@ -6038,7 +6044,7 @@ function tSisPend(){if(Date.now()-SISP.t>60000&&!SISP.carr){SISP.carr=1;sispCarr
   return `${voltar('Animais')}<section class="panel"><h2>🔄 Do sistema</h2><p class="note">Vendas, mortes, entradas e transferências lançadas no sistema FJK nos currais ligados ao Tratos. <b>Nada muda aqui enquanto estiver pendente.</b> Toque em <b>Lançar no Tratos</b>: abre o formulário do Tratos já preenchido; complete o que faltar e salve.</p>
     <div style="display:flex;gap:8px;margin:6px 0 10px"><button class="mini" data-g="sispAtual">⟳ Atualizar</button>${SISP.t?`<span class="note" style="margin:auto 0">Atualizado às ${new Date(SISP.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>`:''}</div>
     ${SISP.erro?`<p class="avisoJa">Não foi possível buscar do sistema (${esc(SISP.erro)}). Confira a internet e toque em Atualizar.</p>`:''}
-    ${cards||'<p class="note">Nenhuma movimentação do sistema.</p>'}</section>`;}
+    ${filH}${cards||'<p class="note">Nenhuma movimentação do sistema neste filtro.</p>'}</section>`;}
 /* abre o formulário do Tratos e vai preenchendo os campos conforme aparecem (só uma vez cada; o que você mexer fica) */
 /* preço da venda do sistema no formulário do Tratos: unidade (R$/@ vivo, R$/@ morto, R$/kg, R$/cab) e valor; sem preço, vai o valor da linha */
 function sispPreco(inf,x){const m=String(inf.modo_preco||'').toLowerCase(),p=+inf.preco||0;
@@ -6077,6 +6083,7 @@ async function sispVerifica(){const a=SISP.abre;if(!a)return;if(Date.now()-a.t>3
     try{const todas=await sispMarcaK(it,a.k,false);toast(todas?'Lançado no Tratos: item do sistema concluído.':'Linha lançada no Tratos.');if(GT&&GT.t==='sisPend')gRender();}catch(e){toast('Lançado aqui, mas não consegui avisar o sistema: '+e.message);}}}
 async function sispAcao(a,b){const id=b.dataset.id,it=SISP.lista.find(x=>x.id===id);
   if(a==='sispAtual'){await sispCarregar();return gRender();}
+  if(a==='sispFil'){const f=b.dataset.f;if(!SISP.fil)SISP.fil=new Set(['pend']);if(SISP.fil.has(f)){if(SISP.fil.size>1)SISP.fil.delete(f);}else SISP.fil.add(f);return gRender();}
   if(a==='sispLanc')return sispLancar(id,b.dataset.k);
   if(a==='sispSep')return sispLancar(id,b.dataset.k,'sep');
   if(!it)return;
