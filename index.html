@@ -1422,7 +1422,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='599';
+const APP_VERSAO='600';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -3471,7 +3471,10 @@ function statusNuvem(){
   else if(pend){t=`Nuvem: ${pend} aguardando sinal`;c='var(--warn)';}
   else{t='Nuvem: tudo salvo';c='var(--ok)';}
   if(pend&&apiUrl()&&!sincronizando)t=`⚠ ${pend} aguardando sinal`;
-  el.textContent=t;el.style.color=c;el.hidden=!!apiUrl()&&!pend; // só aparece quando tem coisa esperando para subir
+  el.textContent=t;el.style.color=c;el.hidden=!!apiUrl()&&!pend;
+  /* v600: setinha de atualizar gira enquanto o app estiver enviando/puxando dados (também na atualização automática) */
+  try{const b=$('btnAtualizar');if(b){let at=false;try{at=atualizando;}catch(_){}if(sincronizando){if(!b.classList.contains('girando'))b._g0=Date.now();b.classList.add('girando');}
+    else if(!at){const fal=Math.max(0,700-(Date.now()-(b._g0||0)));setTimeout(()=>{let a2=false;try{a2=atualizando;}catch(_){}if(!sincronizando&&!a2)b.classList.remove('girando');},fal);}}}catch(_){} // só aparece quando tem coisa esperando para subir
   const inf=$('nuvemInfo');
   if(inf)inf.textContent=!apiUrl()?'Cole o link do Google Script para guardar todos os tratos numa planilha do Google.':
     pend?`${pend} lançamento(s) ainda não chegaram na planilha. Sobem sozinhos quando tiver sinal.`:'Tudo o que foi lançado neste celular está na planilha.';
