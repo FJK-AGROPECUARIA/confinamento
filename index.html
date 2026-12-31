@@ -31,7 +31,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-
 .topo img{width:200px;max-width:60%;height:auto;display:block;margin:0 auto 8px}
 .topo h1{font-family:var(--body);font-stretch:normal;font-size:19px;color:var(--fg)}
 .topo .sub{margin-top:3px;font-size:13px}
-.nuvem{font-weight:600}
+.nuvem{cursor:pointer;font-weight:600}
 .panel>h2:first-child,.panel>.curhead:first-child h2{border-left:5px solid var(--lima);padding-left:8px}
 button.lima{background:var(--lima);border-color:var(--lima);color:var(--fg)}
 h1{font-family:var(--display);font-stretch:condensed;font-weight:700;font-size:1.7rem;margin:0}
@@ -1422,7 +1422,7 @@ html body .teclado .tecTopo{font-size:.92rem}
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
-const APP_VERSAO='598';
+const APP_VERSAO='599';
 const APP_DATA='19/10/2026';
 const KEY='confinamento-completo-v1';
 const $=id=>document.getElementById(id);
@@ -3450,6 +3450,18 @@ async function salvarQtd(uid,v,inp){
 document.addEventListener('click',e=>{const b=e.target.closest('button.editq');if(b)editarQtd(b.dataset.uid);});
 
 /* ---------- Nuvem (Google Apps Script + Planilha) ---------- */
+/* v599: tocar no aviso "aguardando sinal" mostra o que está esperando para subir e deixa tentar de novo */
+function pendDetalhe(){const L=[];
+  HIST.filter(r=>!r.enviado).forEach(r=>L.push(`Trato ${r.trato} · ${r.curral} · ${String(r.dia).split('-').reverse().join('/')} · ${r.forn} kg`));
+  const a=((S&&S.apagarNuvem)||[]).length,e=((S&&S.editarNuvem)||[]).length;if(a)L.push(`${a} exclusão(ões) de registro`);if(e)L.push(`${e} correção(ões) de registro`);
+  if(S&&S.prevPend)L.push('Previsto do dia');
+  try{(G.pend||[]).forEach(u=>{const x=G.it[u]||{};const nm={leitura:'Leitura de cocho',lote:'Lote',diag:'Diagnóstico do aparelho',carga:'Carregamento',estmov:'Movimento de estoque',saida:'Saída de animais',med:'Medicação',fezes:'Avaliação de fezes'}[x.tipo]||('Gestão · '+(x.tipo||'item'));
+    L.push(nm+(x.curral?' · '+x.curral:x.nome?' · '+x.nome:'')+(x.dia?' · '+String(x.dia).split('-').reverse().join('/'):''));});}catch(_){}
+  return L;}
+document.addEventListener('click',async e=>{const el=e.target.closest&&e.target.closest('#nuvem');if(!el)return;const L=pendDetalhe();
+  const er=S&&S.ultErroNuvem?`\n\nÚltimo erro ao enviar: ${S.ultErroNuvem.msg}`:'';
+  const txt=(L.length?'Ainda não subiu para a nuvem:\n• '+L.slice(0,12).join('\n• ')+(L.length>12?`\n• … e mais ${L.length-12}`:''):'Nada esperando.')+er+(navigator.onLine?'':'\n\nO aparelho está sem internet agora.');
+  if(await perg('Aguardando envio',txt,'Tentar enviar agora','Fechar',true))sincronizar(true);});
 let sincronizando=false,ultPuxaPrev=0;
 function statusNuvem(){
   const el=$('nuvem'),pend=HIST.filter(r=>!r.enviado).length+((S&&S.apagarNuvem)||[]).length+((S&&S.editarNuvem)||[]).length+(S&&S.prevPend?1:0)+(typeof gPend==='function'?gPend():0);
@@ -3613,6 +3625,7 @@ async function sincronizar(avisar){
   try{await puxarRegistros(avisar);}catch(e){}
   try{await corrigirComplemento0812();}catch(e){}
   try{if(typeof gSync==='function')await gSync(avisar);}catch(e){erro=erro||e;}
+  try{S.ultErroNuvem=erro?{msg:String(erro.message||erro).slice(0,200),ts:Date.now()}:null;}catch(e){}
   if(avisar)toast(erro?'Não consegui enviar: '+(erro.message||erro):'Tudo salvo na nuvem');
   if(!erro&&navigator.onLine){ultAtualiz=Date.now();try{localStorage.setItem('ultAtualiz',String(ultAtualiz));}catch(e){}}
   sincronizando=false;statusNuvem();pintarHoje();
